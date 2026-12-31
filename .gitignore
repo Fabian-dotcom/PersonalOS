@@ -27,11 +27,30 @@ database/server/data/
 
 # Referenz-Repo (nur lokal klonen, nicht forken) – ABER: modules/core-Kopie
 # ist Build-Eingang für den Android-APK (Weg A) und wird versioniert.
+# AthletOS – lokaler Referenzklon, benötigte Build-Dateien freigeben
 reference/AthletOS/*
-!reference/AthletOS/modules
-!reference/AthletOS/eas.json
+
+!reference/AthletOS/app/
+!reference/AthletOS/app/**
+
+!reference/AthletOS/src/
+!reference/AthletOS/src/**
+
+!reference/AthletOS/modules/
+!reference/AthletOS/modules/**
+
+!reference/AthletOS/assets/
+!reference/AthletOS/assets/**
+
+!reference/AthletOS/qa/
+!reference/AthletOS/qa/**
+
+!reference/AthletOS/package.json
+!reference/AthletOS/package-lock.json
 !reference/AthletOS/app.json
-!reference/AthletOS/assets
+!reference/AthletOS/eas.json
+!reference/AthletOS/tsconfig.json
+!reference/AthletOS/.npmrc
 
 # Junctions (Windows-spezifisch, werden nicht versioniert)
 apps/mobile
