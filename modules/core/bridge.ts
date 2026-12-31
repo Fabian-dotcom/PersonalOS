@@ -55,9 +55,18 @@ export const addEvent = (e: any) => {
   storeAddEvent(e);
   mirror('calendar', 'event_created', e.title, 'text', e.start?.slice(0, 10) ?? today(), 'calendar');
 };
-export const updateEvent = storeUpdateEvent;
-export const deleteEvent = storeDeleteEvent;
-export const addEventsBulk = (list: any[]) => { storeAddEventsBulk(list); };
+export const updateEvent = (id: string, patch: any) => {
+  storeUpdateEvent(id, patch);
+  mirror('calendar', 'event_updated', patch.title ?? id, 'text', patch.start?.slice(0, 10) ?? today(), 'calendar');
+};
+export const deleteEvent = (id: string) => {
+  storeDeleteEvent(id);
+  mirror('calendar', 'event_deleted', id, 'text', today(), 'calendar');
+};
+export const addEventsBulk = (list: any[]) => {
+  storeAddEventsBulk(list);
+  for (const e of list) mirror('calendar', 'event_created', e.title, 'text', e.start?.slice(0, 10) ?? today(), 'calendar');
+};
 
 /* ---------- Tasks / ProjectOS ---------- */
 
@@ -65,18 +74,39 @@ export const addTask = (t: any) => {
   storeAddTask(t);
   mirror('productivity', 'task_created', t.title, 'text', t.due ?? today());
 };
-export const toggleTask = storeToggleTask;
-export const deleteTask = storeDeleteTask;
-export const addTasksBulk = storeAddTasksBulk;
+export const toggleTask = (id: string) => {
+  storeToggleTask(id);
+  mirror('productivity', 'task_toggled', id, 'text', today());
+};
+export const deleteTask = (id: string) => {
+  storeDeleteTask(id);
+  mirror('productivity', 'task_deleted', id, 'text', today());
+};
+export const addTasksBulk = (list: any[]) => {
+  storeAddTasksBulk(list);
+  for (const t of list) mirror('productivity', 'task_created', t.title, 'text', t.due ?? today());
+};
 
 export const addProject = (p: any) => {
   storeAddProject(p);
   mirror('goals', 'project_created', p.title, 'text', today());
 };
-export const updateProject = storeUpdateProject;
-export const deleteProject = storeDeleteProject;
-export const addProjectTask = storeAddProjectTask;
-export const toggleProjectTask = storeToggleProjectTask;
+export const updateProject = (id: string, patch: any) => {
+  storeUpdateProject(id, patch);
+  mirror('goals', 'project_updated', patch.title ?? id, 'text', today());
+};
+export const deleteProject = (id: string) => {
+  storeDeleteProject(id);
+  mirror('goals', 'project_deleted', id, 'text', today());
+};
+export const addProjectTask = (projectId: string, title: string) => {
+  storeAddProjectTask(projectId, title);
+  mirror('goals', 'project_task_created', title, 'text', today());
+};
+export const toggleProjectTask = (projectId: string, taskId: string) => {
+  storeToggleProjectTask(projectId, taskId);
+  mirror('goals', 'project_task_toggled', taskId, 'text', today());
+};
 
 /* ---------- AthleticOS ---------- */
 
@@ -85,43 +115,86 @@ export const addTraining = (t: any) => {
   mirror('fitness', 'workout_minutes', t.duration, 'min', t.date, 'athleticos');
   if (t.distance) mirror('fitness', 'run_km', t.distance, 'km', t.date, 'athleticos');
 };
-export const deleteTraining = storeDeleteTraining;
+export const deleteTraining = (id: string) => {
+  storeDeleteTraining(id);
+  mirror('fitness', 'workout_deleted', id, 'text', today(), 'athleticos');
+};
 
 export const addWorkoutPlan = (p: any) => { storeAddWorkoutPlan(p); };
-export const updateWorkoutPlan = storeUpdateWorkoutPlan;
-export const deleteWorkoutPlan = storeDeleteWorkoutPlan;
-export const addPlanExercise = storeAddPlanExercise;
-export const deletePlanExercise = storeDeletePlanExercise;
+export const updateWorkoutPlan = (id: string, patch: any) => {
+  storeUpdateWorkoutPlan(id, patch);
+  mirror('fitness', 'plan_updated', patch.title ?? id, 'text', today(), 'athleticos');
+};
+export const deleteWorkoutPlan = (id: string) => {
+  storeDeleteWorkoutPlan(id);
+  mirror('fitness', 'plan_deleted', id, 'text', today(), 'athleticos');
+};
+export const addPlanExercise = (planId: string, e: any) => {
+  storeAddPlanExercise(planId, e);
+  mirror('fitness', 'plan_exercise_created', e.name, 'text', today(), 'athleticos');
+};
+export const deletePlanExercise = (planId: string, exId: string) => {
+  storeDeletePlanExercise(planId, exId);
+  mirror('fitness', 'plan_exercise_deleted', exId, 'text', today(), 'athleticos');
+};
 
 /* ---------- Recovery / HealthOS ---------- */
 
 export const upsertRecovery = (r: any) => {
   storeUpsertRecovery(r);
+  // Registry-konforme Metrik-IDs (registry.json, G7 objektiv/subjektiv getrennt)
   if (r.sleepHours != null) mirror('sleep', 'sleep_duration', r.sleepHours, 'h', r.date);
-  if (r.sleepQuality != null) mirror('sleep', 'sleep_quality_subj', r.sleepQuality, 'scale_1_5', r.date);
+  if (r.sleepQuality != null) mirror('sleep', 'sleep_quality_subjective', r.sleepQuality, 'scale_1_5', r.date);
   if (r.wellbeing != null) mirror('mood', 'wellbeing_mood', r.wellbeing, 'scale_1_5', r.date);
 };
 
 export const upsertSleep = (s: any) => {
   storeUpsertSleep(s);
-  if (s.quality != null) mirror('sleep', 'sleep_quality_subj', s.quality, 'scale_1_5', s.date);
+  if (s.quality != null) mirror('sleep', 'sleep_quality_subjective', s.quality, 'scale_1_5', s.date);
 };
 
 /* ---------- Nutrition ---------- */
 
 export const addMeal = (m: any) => {
   storeAddMeal(m);
-  mirror('nutrition', 'meal_logged', true, 'bool', m.date);
+  mirror('nutrition', 'meals_logged', true, 'bool', m.date);
 };
-export const deleteMeal = storeDeleteMeal;
-export const addMealsBulk = (list: any[]) => { storeAddMealsBulk(list); };
-export const addRecipe = storeAddRecipe;
-export const deleteRecipe = storeDeleteRecipe;
-export const addShoppingItem = storeAddShoppingItem;
-export const toggleShoppingItem = storeToggleShoppingItem;
-export const deleteShoppingItem = storeDeleteShoppingItem;
-export const clearDoneShopping = storeClearDoneShopping;
-export const recipeToShopping = storeRecipeToShopping;
+export const deleteMeal = (id: string) => {
+  storeDeleteMeal(id);
+  mirror('nutrition', 'meal_deleted', id, 'text', today());
+};
+export const addMealsBulk = (list: any[]) => {
+  storeAddMealsBulk(list);
+  for (const m of list) mirror('nutrition', 'meals_logged', true, 'bool', m.date);
+};
+export const addRecipe = (r: any) => {
+  storeAddRecipe(r);
+  mirror('nutrition', 'recipe_created', r.title, 'text', today());
+};
+export const deleteRecipe = (id: string) => {
+  storeDeleteRecipe(id);
+  mirror('nutrition', 'recipe_deleted', id, 'text', today());
+};
+export const addShoppingItem = (i: any) => {
+  storeAddShoppingItem(i);
+  mirror('nutrition', 'shopping_item_created', i.title, 'text', today());
+};
+export const toggleShoppingItem = (id: string) => {
+  storeToggleShoppingItem(id);
+  mirror('nutrition', 'shopping_item_toggled', id, 'text', today());
+};
+export const deleteShoppingItem = (id: string) => {
+  storeDeleteShoppingItem(id);
+  mirror('nutrition', 'shopping_item_deleted', id, 'text', today());
+};
+export const clearDoneShopping = () => {
+  storeClearDoneShopping();
+  mirror('nutrition', 'shopping_cleared_done', true, 'bool', today());
+};
+export const recipeToShopping = (recipeId: string) => {
+  storeRecipeToShopping(recipeId);
+  mirror('nutrition', 'recipe_to_shopping', recipeId, 'text', today());
+};
 
 /* ---------- LearnOS / Core ---------- */
 

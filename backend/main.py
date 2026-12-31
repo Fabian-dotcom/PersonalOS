@@ -10,11 +10,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from database.models.models import (Base, Checkin, Entry, Event, Goal, Meal, Project,
-                                    RecoveryEntry, SessionLocal, ShoppingItem,
-                                    SleepRecord, Task, Transaction, TrainingSession,
-                                    WorkoutPlan, engine, init_db)
-from backend.services import athletic, voice
+from database.models.models import (Base, Checkin, CustomMetric, Entry, Event, Goal,
+                                    Meal, Project, RecoveryEntry, SessionLocal,
+                                    ShoppingItem, SleepRecord, Task, Transaction,
+                                    TrainingSession, WorkoutPlan, engine, init_db)
+from backend.services import athletic, registry, voice
 from backend.integrations.garmin import validate_garmin_payload, daily_to_entries
 from backend.services.sync import router as sync_router
 
@@ -116,10 +116,38 @@ class GoalIn(BaseModel):
     measurable: str | None = None
 
 
+# ---------- Data Registry ----------
+
+@app.get("/registry")
+def get_registry():
+    reg = registry.load_registry()
+    reg = {**reg, "metrics": registry.merged_metrics()}
+    return reg
+
+
+@app.get("/registry/validate")
+def registry_check():
+    errors = registry.validate_registry()
+    return {"ok": not errors, "errors": errors,
+            "metrics_count": len(registry.merged_metrics())}
+
+
+@app.post("/registry/custom")
+def add_custom_metric(definition: dict):
+    ok, err = registry.register_custom_metric(definition)
+    if not ok:
+        raise HTTPException(422, err)
+    return {"ok": True}
+
+
 # ---------- Entries (Kern) ----------
 
 @app.post("/entries")
 def create_entry(e: EntryIn):
+    # Registry-Pflicht: nur registrierte Metriken werden gespeichert
+    ok, err, _meta = registry.validate_entry(e.category, e.metric, e.source, e.value, e.unit)
+    if not ok:
+        raise HTTPException(422, err)
     with SessionLocal() as s:
         row = Entry(
             id=e.id, category=e.category, metric=e.metric,

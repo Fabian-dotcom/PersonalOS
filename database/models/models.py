@@ -257,6 +257,49 @@ class Goal(Base):
 
 # ---------- Sync ----------
 
+class CustomMetric(Base):
+    """Benutzerdefinierte Tracking-Metriken (Registry-Erweiterung zur Laufzeit)."""
+    __tablename__ = "custom_metrics"
+    id: Mapped[str] = mapped_column(String(60), primary_key=True)
+    definition_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class ImportHistory(Base):
+    """Nachvollziehbare Importhistorie: jeder Garmin/Phone/PC-Import wird geloggt."""
+    __tablename__ = "import_history"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(40))          # garmin, phone, pc_timer...
+    imported_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    entries_count: Mapped[int] = mapped_column(Integer, default=0)
+    date_from: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    date_to: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    errors: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Correction(Base):
+    """Korrekturen: falsche Werte werden NIE überschrieben, sondern korrigiert –
+    alter Wert bleibt nachvollziehbar (Datenqualität + Jahresauswertung)."""
+    __tablename__ = "corrections"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entry_id: Mapped[str] = mapped_column(String(36), index=True)
+    old_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    new_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    corrected_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Period(Base):
+    """Zeiträume (Schuljahre, Urlaub, Krankheit) für periodenbezogene Analysen."""
+    __tablename__ = "periods"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(30), default="custom")  # school_year, holiday, illness...
+    date_from: Mapped[str] = mapped_column(String(10))
+    date_to: Mapped[str] = mapped_column(String(10))
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class ConflictLog(Base):
     """Persistenter Konflikt-Log – überlebt Neustarts und Gerätewechsel.
 

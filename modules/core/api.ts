@@ -205,32 +205,48 @@ export async function fetchServerConflicts(): Promise<any[]> {
   return res.json();
 }
 
-// ---- Domain-Funktionen (rufen POST-Endpunkte und spiegeln in entries) ----
+// ---- Domain-Funktionen – ALLE local-first (G3): erst lokale Speicherung
+// (queue/entries), dann Server. Kein Datenverlust ohne Server. ----
 
 export async function saveCheckin(date: string, payload: Record<string, any[]>, reflections: Record<string, string | null> = {}) {
-  await fetch(`${API_BASE}/checkins`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ date, payload, ...reflections }),
-  });
-  // zusätzlich in entries spiegeln (Offline-Fallback)
+  // 1) LOKAL ZUERST: in entries spiegeln + Queue (offline-fähig)
   for (const [cat, list] of Object.entries(payload)) {
-    for (const e of list) pushEntry({ ...e, category: cat, date, source: 'manual' });
+    for (const e of list) await pushEntry({ ...e, category: cat, date, source: 'manual' });
   }
+  // 2) Check-in-Dokument serverseitig (Reflexionen), best effort
+  try {
+    await fetch(`${API_BASE}/checkins`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, payload, ...reflections }),
+    });
+  } catch { /* Queue hat die Werte bereits; Reflexionen beim nächsten Sync */ }
 }
 
 export async function apiAddTraining(t: Record<string, any>) {
-  await fetch(`${API_BASE}/trainings`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(t),
-  });
+  // LOKAL ZUERST (G3)
   await pushEntry({ category: 'fitness', metric: 'workout_minutes', value: t.duration, unit: 'min', date: t.date, source: 'athleticos' });
+  if (t.distance) await pushEntry({ category: 'fitness', metric: 'run_km', value: t.distance, unit: 'km', date: t.date, source: 'athleticos' });
+  // Server-Detailrecord (sets, rpe) best effort
+  try {
+    await fetch(`${API_BASE}/trainings`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(t),
+    });
+  } catch { /* Detailrecord beim nächsten Sync */ }
 }
 
 export async function saveRecovery(r: Record<string, any>) {
-  await fetch(`${API_BASE}/recovery`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(r),
-  });
+  // LOKAL ZUERST (G3): Recovery-Werte sind entries (Schlaf/Wohlbefinden)
+  if (r.sleep_hours != null) await pushEntry({ category: 'sleep', metric: 'sleep_duration', value: r.sleep_hours, unit: 'h', date: r.date });
+  if (r.sleep_quality != null) await pushEntry({ category: 'sleep', metric: 'sleep_quality_subjective', value: r.sleep_quality, unit: 'scale_1_5', date: r.date });
+  if (r.wellbeing != null) await pushEntry({ category: 'mood', metric: 'wellbeing_mood', value: r.wellbeing, unit: 'scale_1_5', date: r.date });
+  // Server-Record (Recovery-Center) best effort
+  try {
+    await fetch(`${API_BASE}/recovery`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(r),
+    });
+  } catch { /* beim nächsten Sync */ }
 }
 
 export async function getRecovery(date: string) {
@@ -251,6 +267,9 @@ export async function confirmVoice(entries: any[]) {
 }
 
 export async function importGarmin(payload: any) {
+  // Import ist ein Lese-/Verarbeitungsfall: Server validiert + schreibt
+  // entries mit source=garmin; schlägt fehl → lokale Retry-Queue übernimmt
+  // die Rohdaten (persistiert), kein Verlust.
   const res = await fetch(`${API_BASE}/garmin/import`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
