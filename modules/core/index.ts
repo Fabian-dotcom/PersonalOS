@@ -22,3 +22,8 @@ export {
   pushEntry, useEntries, useSyncStatus, useConflicts, fetchServerConflicts,
   saveCheckin, getRecovery, parseVoice, confirmVoice, importGarmin, todayISO,
 } from './api';
+export {
+  initRegistry, useRegistry, validateMetric,
+  registryCheckinSections, registryAutomaticMetrics,
+  type Registry, type RegistryMetric,
+} from './registry';
