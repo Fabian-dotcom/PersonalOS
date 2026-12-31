@@ -1,0 +1,276 @@
+﻿Was tracken,Bereich,Prio,Wie oft,Einheit / Format,Erfassung,Aktiv
+Schlafdauer,Schlaf,A,Täglich,h,Uhr,FALSE
+Ins-Bett-Zeit,Schlaf,A,Täglich,Uhrzeit,Uhr,FALSE
+Aufwachzeit,Schlaf,A,Täglich,Uhrzeit,Uhr,FALSE
+Schlafqualität,Schlaf,A,Täglich,1–10,1 Tipp,FALSE
+Einschlafdauer,Schlaf,B,Täglich,min,Eingabe,FALSE
+Nächtliche Unterbrechungen,Schlaf,B,Täglich,Anzahl,Uhr,FALSE
+Tiefschlaf,Schlaf,B,Täglich,min,Uhr,FALSE
+REM-Schlaf,Schlaf,B,Täglich,min,Uhr,FALSE
+Snooze gedrückt,Schlaf,C,Täglich,Anzahl,Eingabe,FALSE
+Mittagsschlaf,Schlaf,B,Pro Ereignis,min,Eingabe,FALSE
+Handy im Bett,Schlaf,B,Täglich,min,Auto,FALSE
+Erholt beim Aufstehen,Schlaf,B,Täglich,1–10,1 Tipp,FALSE
+Traum erinnert,Schlaf,C,Täglich,Ja/Nein,1 Tipp,FALSE
+Albtraum,Schlaf,C,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Schlafort,Schlaf,C,Täglich,Zuhause/woanders,1 Tipp,FALSE
+Zimmertemperatur nachts,Schlaf,C,Täglich,°C,Eingabe,FALSE
+Gewicht,Körper,A,Täglich,kg,Eingabe,FALSE
+Taillenumfang,Körper,B,Monatlich,cm,Eingabe,FALSE
+Brustumfang,Körper,B,Monatlich,cm,Eingabe,FALSE
+Armumfang,Körper,B,Monatlich,cm,Eingabe,FALSE
+Oberschenkelumfang,Körper,B,Monatlich,cm,Eingabe,FALSE
+Wadenumfang,Körper,C,Quartal,cm,Eingabe,FALSE
+Schulterbreite,Körper,C,Quartal,cm,Eingabe,FALSE
+Körpergröße,Körper,C,Quartal,cm,Eingabe,FALSE
+Körperfett (Schätzung),Körper,B,Monatlich,%,Eingabe,FALSE
+Fortschrittsfoto,Körper,B,Monatlich,Foto,Eingabe,FALSE
+Ruhepuls,Körper,A,Täglich,bpm,Uhr,FALSE
+HRV,Körper,B,Täglich,ms,Uhr,FALSE
+VO2max (Schätzung),Körper,B,Monatlich,ml/kg/min,Uhr,FALSE
+Blutdruck,Körper,C,Monatlich,mmHg,Eingabe,FALSE
+Haarschnitt,Körper,C,Pro Ereignis,Datum,Eingabe,FALSE
+Rasiert,Körper,C,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Hautzustand,Körper,C,Täglich,1–10,1 Tipp,FALSE
+Krank,Gesundheit,A,Täglich,Ja/Nein,1 Tipp,FALSE
+Symptome,Gesundheit,B,Pro Ereignis,Text,Eingabe,FALSE
+Krankheitstage,Gesundheit,B,Pro Ereignis,Von–bis,Eingabe,FALSE
+Verletzung,Gesundheit,A,Pro Ereignis,Text,Eingabe,FALSE
+Schmerzen (Ort),Gesundheit,B,Pro Ereignis,Körperstelle,Eingabe,FALSE
+Schmerzstärke,Gesundheit,B,Pro Ereignis,1–10,1 Tipp,FALSE
+Muskelkater,Gesundheit,B,Täglich,1–10,1 Tipp,FALSE
+Kopfschmerzen,Gesundheit,B,Pro Ereignis,1–10,1 Tipp,FALSE
+Verdauung,Gesundheit,C,Täglich,1–10,1 Tipp,FALSE
+Stuhlgang,Gesundheit,C,Täglich,Anzahl,1 Tipp,FALSE
+Niesen / Allergiebeschwerden,Gesundheit,C,Täglich,1–10,1 Tipp,FALSE
+Medikamente,Gesundheit,B,Pro Ereignis,"Name, Dosis",Eingabe,FALSE
+Arzttermine,Gesundheit,B,Pro Ereignis,"Datum, Notiz",Eingabe,FALSE
+Zahnarzt,Gesundheit,C,Pro Ereignis,Datum,Eingabe,FALSE
+Zähne geputzt,Gesundheit,B,Täglich,Anzahl,1 Tipp,FALSE
+Zahnseide,Gesundheit,C,Täglich,Ja/Nein,1 Tipp,FALSE
+Geduscht,Gesundheit,C,Täglich,Ja/Nein,1 Tipp,FALSE
+Kalt geduscht,Gesundheit,C,Täglich,Ja/Nein,1 Tipp,FALSE
+Sonnenlicht / draußen,Gesundheit,B,Täglich,min,Uhr,FALSE
+Schritte,Fitness,A,Täglich,Anzahl,Auto,FALSE
+Aktive Minuten,Fitness,B,Täglich,min,Uhr,FALSE
+Stockwerke,Fitness,C,Täglich,Anzahl,Auto,FALSE
+Training gemacht,Fitness,A,Pro Ereignis,Art,Uhr,FALSE
+Trainingsdauer,Fitness,A,Pro Ereignis,min,Uhr,FALSE
+Trainingsanstrengung (RPE),Fitness,A,Pro Ereignis,1–10,1 Tipp,FALSE
+Motivation vor Training,Fitness,C,Pro Ereignis,1–10,1 Tipp,FALSE
+Gefühl nach Training,Fitness,B,Pro Ereignis,1–10,1 Tipp,FALSE
+Training ausgefallen + Grund,Fitness,B,Pro Ereignis,Text,Eingabe,FALSE
+Dehnen / Mobility,Fitness,B,Täglich,min,Eingabe,FALSE
+Aufwärmen gemacht,Fitness,C,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Sauna,Fitness,C,Pro Ereignis,min,Eingabe,FALSE
+Übung,Gym,A,Pro Ereignis,Name,Eingabe,FALSE
+Gewicht je Satz,Gym,A,Pro Ereignis,kg,Eingabe,FALSE
+Wiederholungen je Satz,Gym,A,Pro Ereignis,Anzahl,Eingabe,FALSE
+Sätze je Übung,Gym,A,Pro Ereignis,Anzahl,Berechnet,FALSE
+Reps in Reserve,Gym,B,Pro Ereignis,0–5,1 Tipp,FALSE
+Satzpause,Gym,C,Pro Ereignis,s,Auto,FALSE
+Volumen je Muskelgruppe,Gym,B,Wöchentlich,kg / Sätze,Berechnet,FALSE
+Geschätztes 1RM,Gym,B,Pro Ereignis,kg,Berechnet,FALSE
+Neue Bestleistung (PR),Gym,A,Pro Ereignis,"Übung, Wert",Berechnet,FALSE
+Klimmzüge max.,Gym,B,Monatlich,Anzahl,Eingabe,FALSE
+Liegestütze max.,Gym,B,Monatlich,Anzahl,Eingabe,FALSE
+Plank max.,Gym,C,Monatlich,s,Eingabe,FALSE
+Dead Hang / Griffkraft,Gym,C,Monatlich,s,Eingabe,FALSE
+Technik-Video,Gym,C,Monatlich,Video,Eingabe,FALSE
+Laufdistanz,Laufen,A,Pro Ereignis,km,Uhr,FALSE
+Lauftempo,Laufen,A,Pro Ereignis,min/km,Uhr,FALSE
+Puls beim Laufen,Laufen,B,Pro Ereignis,bpm,Uhr,FALSE
+Pulszonen,Laufen,B,Pro Ereignis,min je Zone,Uhr,FALSE
+Schrittfrequenz,Laufen,C,Pro Ereignis,spm,Uhr,FALSE
+Höhenmeter,Laufen,C,Pro Ereignis,m,Uhr,FALSE
+1-km-Bestzeit,Laufen,B,Monatlich,min:s,Uhr,FALSE
+5-km-Bestzeit,Laufen,A,Monatlich,min:s,Uhr,FALSE
+10-km-Bestzeit,Laufen,B,Quartal,min:s,Uhr,FALSE
+Schuh-Kilometer,Laufen,C,Pro Ereignis,km,Berechnet,FALSE
+Ruderdistanz,Rudern,A,Pro Ereignis,m,Eingabe,FALSE
+500-m-Split,Rudern,A,Pro Ereignis,min:s,Eingabe,FALSE
+Ruderleistung,Rudern,B,Pro Ereignis,Watt,Eingabe,FALSE
+Schlagzahl,Rudern,B,Pro Ereignis,spm,Eingabe,FALSE
+2000-m-Testzeit,Rudern,A,Quartal,min:s,Eingabe,FALSE
+Radfahren,Sport,B,Pro Ereignis,"km, min",Uhr,FALSE
+Schwimmen,Sport,B,Pro Ereignis,"m, min",Uhr,FALSE
+Wandern,Sport,C,Pro Ereignis,"km, Hm",Uhr,FALSE
+Andere Sportarten,Sport,B,Pro Ereignis,"Art, min",Eingabe,FALSE
+Wettkämpfe,Sport,B,Pro Ereignis,Ergebnis,Eingabe,FALSE
+Wasser,Ernährung,A,Täglich,l,1 Tipp,FALSE
+Protein,Ernährung,B,Täglich,g,Eingabe,FALSE
+Kalorien,Ernährung,B,Täglich,kcal,Eingabe,FALSE
+Mahlzeiten,Ernährung,B,Täglich,Anzahl,1 Tipp,FALSE
+Frühstück gegessen,Ernährung,B,Täglich,Ja/Nein,1 Tipp,FALSE
+Obst und Gemüse,Ernährung,B,Täglich,Portionen,1 Tipp,FALSE
+Süßigkeiten,Ernährung,B,Täglich,Portionen,1 Tipp,FALSE
+Fast Food,Ernährung,B,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Selbst gekocht,Ernährung,C,Pro Ereignis,Gericht,Eingabe,FALSE
+Neues Essen probiert,Ernährung,C,Pro Ereignis,Text,Eingabe,FALSE
+Koffein,Ernährung,B,Täglich,mg / Getränke,1 Tipp,FALSE
+Energydrinks,Ernährung,B,Täglich,Anzahl,1 Tipp,FALSE
+Alkohol,Ernährung,B,Pro Ereignis,Getränke,Eingabe,FALSE
+Nikotin,Ernährung,B,Täglich,Anzahl,1 Tipp,FALSE
+Supplements,Ernährung,C,Täglich,Name,1 Tipp,FALSE
+Letzte Mahlzeit,Ernährung,C,Täglich,Uhrzeit,1 Tipp,FALSE
+Stimmung,Kopf,A,Täglich,1–10,1 Tipp,FALSE
+Energie,Kopf,A,Täglich,1–10,1 Tipp,FALSE
+Stress,Kopf,A,Täglich,1–10,1 Tipp,FALSE
+Motivation,Kopf,B,Täglich,1–10,1 Tipp,FALSE
+Konzentration,Kopf,B,Täglich,1–10,1 Tipp,FALSE
+Selbstvertrauen,Kopf,B,Täglich,1–10,1 Tipp,FALSE
+Zufriedenheit,Kopf,B,Täglich,1–10,1 Tipp,FALSE
+Langeweile,Kopf,C,Täglich,1–10,1 Tipp,FALSE
+Gereiztheit,Kopf,C,Täglich,1–10,1 Tipp,FALSE
+Dankbar für,Kopf,B,Täglich,Text,Eingabe,FALSE
+Bestes am Tag,Kopf,A,Täglich,1 Satz,Eingabe,FALSE
+Schlechtestes am Tag,Kopf,B,Täglich,1 Satz,Eingabe,FALSE
+Grübelthema,Kopf,C,Pro Ereignis,Text,Eingabe,FALSE
+Gelacht,Kopf,C,Täglich,1–10,1 Tipp,FALSE
+Meditation / Ruhezeit,Kopf,C,Täglich,min,Eingabe,FALSE
+Tagebucheintrag,Kopf,B,Täglich,Text,Eingabe,FALSE
+Lernzeit,Lernen,A,Täglich,min,Eingabe,FALSE
+Fach / Thema,Lernen,A,Pro Ereignis,Text,1 Tipp,FALSE
+Lernmethode,Lernen,C,Pro Ereignis,Auswahl,1 Tipp,FALSE
+Verständnis nach Lernen,Lernen,B,Pro Ereignis,1–10,1 Tipp,FALSE
+Noten,Lernen,A,Pro Ereignis,"Note, Fach",Eingabe,FALSE
+Note erwartet vs. echt,Lernen,C,Pro Ereignis,Note,Eingabe,FALSE
+Vorbereitungszeit je Prüfung,Lernen,B,Pro Ereignis,h,Berechnet,FALSE
+Abgaben pünktlich,Lernen,B,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Hausaufgaben,Lernen,B,Täglich,min,Eingabe,FALSE
+Meldungen im Unterricht,Lernen,C,Täglich,Anzahl,1 Tipp,FALSE
+Fehlstunden,Lernen,B,Pro Ereignis,Stunden,Eingabe,FALSE
+Zu spät gekommen,Lernen,C,Pro Ereignis,min,Eingabe,FALSE
+Bücher gelesen,Lernen,B,Pro Ereignis,Titel,Eingabe,FALSE
+Seiten gelesen,Lernen,B,Täglich,Seiten,Eingabe,FALSE
+Neues gelernt,Lernen,B,Täglich,1 Satz,Eingabe,FALSE
+Fremdsprache geübt,Lernen,C,Täglich,min,Eingabe,FALSE
+Neue Wörter,Lernen,C,Pro Ereignis,Wort,Eingabe,FALSE
+Fähigkeit geübt (z. B. Löten),Lernen,B,Pro Ereignis,"Art, min",Eingabe,FALSE
+Top-3-Aufgaben erledigt,Produktivität,A,Täglich,0–3,1 Tipp,FALSE
+Aufgaben geplant vs. erledigt,Produktivität,B,Täglich,Anzahl,Berechnet,FALSE
+Aufgeschoben,Produktivität,B,Pro Ereignis,Aufgabe,Eingabe,FALSE
+Deep-Work-Zeit,Produktivität,B,Täglich,min,Eingabe,FALSE
+Ablenkungen beim Arbeiten,Produktivität,C,Pro Ereignis,Anzahl,1 Tipp,FALSE
+Projektzeit,Projekte,A,Pro Ereignis,"Projekt, min",Eingabe,FALSE
+Meilensteine,Projekte,B,Pro Ereignis,Text,Eingabe,FALSE
+Git-Commits,Projekte,C,Täglich,Anzahl,Auto,FALSE
+Bugs gefunden / gelöst,Projekte,C,Pro Ereignis,Anzahl,Eingabe,FALSE
+Neue Ideen,Projekte,B,Pro Ereignis,Text,Eingabe,FALSE
+Projekt begonnen / abgebrochen,Projekte,B,Pro Ereignis,"Text, Grund",Eingabe,FALSE
+Erfolge (groß und klein),Erfolg,A,Pro Ereignis,Text,Eingabe,FALSE
+Misserfolge + Lehre,Erfolg,B,Pro Ereignis,Text,Eingabe,FALSE
+Ziel-Fortschritt,Erfolg,A,Wöchentlich,%,Eingabe,FALSE
+Ziel geändert / gestrichen,Erfolg,B,Pro Ereignis,"Text, Grund",Eingabe,FALSE
+Etwas zum ersten Mal gemacht,Erfolg,B,Pro Ereignis,Text,Eingabe,FALSE
+Mutmoment,Erfolg,B,Pro Ereignis,Text,Eingabe,FALSE
+Komplimente / Lob bekommen,Erfolg,C,Pro Ereignis,Text,Eingabe,FALSE
+Versprechen an mich gehalten,Erfolg,B,Täglich,Ja/Nein,1 Tipp,FALSE
+Entscheidung + Erwartung,Erfolg,B,Pro Ereignis,Text,Eingabe,FALSE
+Prognose eingetroffen,Erfolg,C,Quartal,Ja/Nein,1 Tipp,FALSE
+Kontostand,Geld,A,Wöchentlich,€,Eingabe,FALSE
+Einnahmen,Geld,A,Pro Ereignis,"€, Quelle",Eingabe,FALSE
+Ausgaben,Geld,A,Pro Ereignis,"€, Kategorie",Eingabe,FALSE
+Sparbetrag,Geld,B,Monatlich,€,Berechnet,FALSE
+Sparziele,Geld,B,Monatlich,% erreicht,Berechnet,FALSE
+Schulden / Verliehenes,Geld,B,Pro Ereignis,"€, Person",Eingabe,FALSE
+Abos,Geld,B,Monatlich,€,Eingabe,FALSE
+Spontankäufe,Geld,B,Pro Ereignis,€,Eingabe,FALSE
+Kauf bereut,Geld,C,Pro Ereignis,"€, Grund",Eingabe,FALSE
+Nettovermögen,Geld,B,Quartal,€,Berechnet,FALSE
+Geschenke (gegeben / bekommen),Geld,C,Pro Ereignis,"€, Text",Eingabe,FALSE
+Verkauftes,Geld,C,Pro Ereignis,€,Eingabe,FALSE
+Zeit mit Freundin,Soziales,B,Täglich,h,Eingabe,FALSE
+Dates / Unternehmungen zu zweit,Soziales,B,Pro Ereignis,Text,Eingabe,FALSE
+Beziehung: mein Gefühl,Soziales,B,Wöchentlich,1–10,1 Tipp,FALSE
+Streit,Soziales,C,Pro Ereignis,"Thema, geklärt?",Eingabe,FALSE
+Aufmerksamkeit / Überraschung gemacht,Soziales,C,Pro Ereignis,Text,Eingabe,FALSE
+Zeit mit Freunden,Soziales,B,Täglich,h,Eingabe,FALSE
+Wen getroffen,Soziales,B,Pro Ereignis,Name,1 Tipp,FALSE
+Kontakt selbst angestoßen,Soziales,C,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Neue Leute kennengelernt,Soziales,B,Pro Ereignis,Anzahl,Eingabe,FALSE
+Zeit mit Familie,Soziales,B,Täglich,h,Eingabe,FALSE
+Jemandem geholfen,Soziales,C,Pro Ereignis,Text,Eingabe,FALSE
+Soziale Energie danach,Soziales,C,Pro Ereignis,1–10,1 Tipp,FALSE
+Zeit allein,Soziales,C,Täglich,h,Eingabe,FALSE
+Geburtstage nicht vergessen,Soziales,C,Pro Ereignis,Ja/Nein,1 Tipp,FALSE
+Bildschirmzeit Handy,Digital,A,Täglich,h,Auto,FALSE
+Zeit je App,Digital,B,Täglich,min,Auto,FALSE
+Social Media,Digital,B,Täglich,min,Auto,FALSE
+Entsperrungen,Digital,C,Täglich,Anzahl,Auto,FALSE
+Benachrichtigungen,Digital,C,Täglich,Anzahl,Auto,FALSE
+Erster Griff zum Handy,Digital,C,Täglich,Uhrzeit,Auto,FALSE
+PC-Zeit,Digital,B,Täglich,h,Auto,FALSE
+Gaming,Digital,B,Täglich,"min, Spiel",Auto,FALSE
+Serien / YouTube,Digital,C,Täglich,min,Auto,FALSE
+KI-Nutzung,Digital,C,Täglich,min / Zweck,Eingabe,FALSE
+Fotos gemacht,Digital,C,Täglich,Anzahl,Auto,FALSE
+Akkustand abends,Digital,C,Täglich,%,Auto,FALSE
+Aufstehen bis Haus verlassen,Alltag,C,Täglich,min,Auto,FALSE
+Schulweg / Wegzeit,Alltag,C,Täglich,min,Auto,FALSE
+Verkehrsmittel,Alltag,C,Täglich,Auswahl,1 Tipp,FALSE
+Verspätung Bus / Bahn,Alltag,C,Pro Ereignis,min,Eingabe,FALSE
+Gefahrene Kilometer,Alltag,C,Pro Ereignis,km,Eingabe,FALSE
+Zimmer aufgeräumt,Alltag,C,Täglich,1–10,1 Tipp,FALSE
+Haushalt,Alltag,C,Täglich,min,Eingabe,FALSE
+Bett gemacht,Alltag,C,Täglich,Ja/Nein,1 Tipp,FALSE
+Wäsche gewaschen,Alltag,C,Pro Ereignis,Datum,1 Tipp,FALSE
+Etwas verloren / vergessen,Alltag,C,Pro Ereignis,Text,Eingabe,FALSE
+Etwas repariert,Alltag,C,Pro Ereignis,Text,Eingabe,FALSE
+Orte besucht,Orte,B,Pro Ereignis,Ort,Auto,FALSE
+Neue Orte,Orte,C,Pro Ereignis,Ort,Eingabe,FALSE
+Zeit draußen vs. drinnen,Orte,C,Täglich,h,Eingabe,FALSE
+Reisen / Ausflüge,Orte,B,Pro Ereignis,"Ort, Tage",Eingabe,FALSE
+Musik (Top-Song),Freizeit,C,Täglich,Titel,1 Tipp,FALSE
+Filme gesehen,Freizeit,C,Pro Ereignis,"Titel, 1–10",Eingabe,FALSE
+Hobbyzeit,Freizeit,B,Täglich,"Art, min",Eingabe,FALSE
+Events / Konzerte,Freizeit,C,Pro Ereignis,Text,Eingabe,FALSE
+Wetter,Umfeld,C,Täglich,"°C, Art",Auto,FALSE
+Tageslichtdauer,Umfeld,C,Täglich,h,Auto,FALSE
+Tagestyp,Umfeld,A,Täglich,Schule/frei/Ferien,1 Tipp,FALSE
+Besonderes Ereignis,Umfeld,A,Pro Ereignis,Text,Eingabe,FALSE
+Tagesnote,Rückblick,A,Täglich,1–10,1 Tipp,FALSE
+Foto des Tages,Rückblick,C,Täglich,Foto,Eingabe,FALSE
+Zitat des Tages,Rückblick,C,Pro Ereignis,Text,Eingabe,FALSE
+Wochenrückblick,Rückblick,A,Wöchentlich,Text,Eingabe,FALSE
+Monatsrückblick,Rückblick,B,Monatlich,Text,Eingabe,FALSE
+Lebensbereiche bewerten,Rückblick,B,Monatlich,1–10 je Bereich,Eingabe,FALSE
+Brief an mein Zukunfts-Ich,Rückblick,C,Quartal,Text,Eingabe,FALSE
+Heute nichts getrackt (Grund),Rückblick,B,Pro Ereignis,Text,Eingabe,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE
+,,,,,,FALSE

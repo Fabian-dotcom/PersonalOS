@@ -49,6 +49,27 @@ def validate_registry() -> list[str]:
     return errors
 
 
+def _ensure_registry_extras() -> None:
+    """Ergänzt Units/Frequenzen, die beim messdaten.csv-Import dazukamen."""
+    reg = load_registry()
+    changed = False
+    for u in ("cm", "s", "m", "spm", "watt", "kcal", "g", "l", "celsius",
+              "portion", "vo2max", "mmhg", "min_per_km", "min_sec", "date",
+              "bool_or_text", "scale_1_10", "scale_0_3", "scale_0_5"):
+        if u not in reg["units"]:
+            reg["units"].append(u); changed = True
+    for f in ("weekly", "monthly", "quarterly"):
+        if f not in reg["frequencies"]:
+            reg["frequencies"].append(f); changed = True
+    if changed:
+        reg_path = Path(__file__).resolve().parent.parent.parent / "registry" / "registry.json"
+        reg_path.write_text(json.dumps(reg, ensure_ascii=False, indent=2), encoding="utf-8")
+        reload_registry()
+
+
+_ensure_registry_extras()
+
+
 def validate_entry(category: str, metric: str, source: str = "manual",
                    value=None, unit: str | None = None) -> tuple[bool, str | None, dict | None]:
     """Registry-Pflicht (G: keine Tracking-Lücken): unbekannte Metriken
