@@ -1,0 +1,14 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@personalos/core": ["./modules/core/index.ts"],
+      "@personalos/store": ["./src/lib/store.ts"]
+    },
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0"
+  },
+  "include": ["app", "src", "modules/core/**/*"]
+}
+
