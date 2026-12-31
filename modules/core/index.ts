@@ -18,9 +18,10 @@ export {
   mirrorStudyTime,
 } from './bridge';
 export {
-  API_BASE, initSync, registerAppStateFlush,
+  API_BASE, initSync, registerAppStateFlush, initImports,
   pushEntry, useEntries, useSyncStatus, useConflicts, fetchServerConflicts,
   saveCheckin, getRecovery, parseVoice, confirmVoice, importGarmin, todayISO,
+  usePendingImports,
 } from './api';
 export {
   initRegistry, useRegistry, validateMetric,

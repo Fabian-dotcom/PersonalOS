@@ -266,15 +266,59 @@ export async function confirmVoice(entries: any[]) {
   for (const e of entries) await pushEntry({ ...e, confidence: 'confirmed' });
 }
 
+const IMPORTS_KEY = 'personalos.imports.v1';   // Garmin-Rohbatches, bis ACK
+let pendingImports: any[] = [];
+
+/** Offline-toleranter Garmin-Import (G3/G6):
+ *  1. Rohdaten sofort lokal persistieren (überlebt App-Neustart)
+ *  2. Server-Versuch; scheitert er, bleibt der Batch in der Queue und wird
+ *     beim nächsten initImports()/AppState-Flush erneut gesendet
+ *  3. Server-Import ist idempotent → Retry erzeugt KEINE Duplikate
+ */
 export async function importGarmin(payload: any) {
-  // Import ist ein Lese-/Verarbeitungsfall: Server validiert + schreibt
-  // entries mit source=garmin; schlägt fehl → lokale Retry-Queue übernimmt
-  // die Rohdaten (persistiert), kein Verlust.
-  const res = await fetch(`${API_BASE}/garmin/import`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return res.json();
+  const item = { id: Math.random().toString(36).slice(2), payload };
+  pendingImports.push(item);
+  await persistImports();
+  await flushImports();
+  return item.result ?? null;   // null = offline, Batch bleibt in Queue
+}
+
+async function persistImports() {
+  try { await AsyncStorage.setItem(IMPORTS_KEY, JSON.stringify(pendingImports)); } catch { }
+}
+
+async function flushImports() {
+  let lastError: any = null;
+  const remaining: any[] = [];
+  for (const item of pendingImports) {
+    try {
+      const res = await fetch(`${API_BASE}/imports/garmin`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item.payload),
+      });
+      if (!res.ok) throw new Error(`import ${res.status}`);
+      item.result = await res.json();      // acks + import_id
+    } catch (err) {
+      lastError = err;
+      remaining.push(item);                // bleibt für Retry
+    }
+  }
+  pendingImports = remaining;
+  await persistImports();
+  if (lastError) throw lastError;
+}
+
+/** Beim Start: persistierte Import-Batches erneut senden (offline-tolerant). */
+export async function initImports() {
+  try {
+    const raw = await AsyncStorage.getItem(IMPORTS_KEY);
+    if (raw) pendingImports = JSON.parse(raw) ?? [];
+  } catch { }
+  if (pendingImports.length) await flushImports().catch(() => { });
+}
+
+export function usePendingImports(): number {
+  return pendingImports.length;
 }
 
 export function todayISO(): string {

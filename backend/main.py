@@ -300,17 +300,76 @@ def list_plans():
 
 # ---------- HealthOS ----------
 
-@app.post("/garmin/import")
+@app.post("/imports/garmin")
 def garmin_import(payload: dict):
-    ok, err, daily = validate_garmin_payload(payload)
-    if not ok:
-        raise HTTPException(400, err)
-    entries = daily_to_entries(daily)
+    """End-to-End-Garmin-Import (Phase: Garmin-Integration).
+
+    - Validiert den Payload (alle bekannten Garmin-Feld-Aliasse)
+    - ordnet jeden Wert einer Registry-Metrik zu (nicht zuordenbare → skipped)
+    - idempotent: Wiederholung erzeugt KEINE Duplikate, korrigierte Werte
+      landen nachvollziehbar in corrections
+    - schreibt die Import-Historie (auch bei Fehlern)
+    - jeder Entry erhält source='garmin' + Importreferenz
+    """
+    from backend.services.import_service import run_import
+    try:
+        return run_import(payload)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+
+
+@app.get("/imports/history")
+def import_history(source: str | None = None):
+    """Nachvollziehbare Importhistorie (auch fehlgeschlagene Importe)."""
+    from sqlalchemy import select
+    from database.models.models import ImportHistory
+    q = select(ImportHistory).order_by(ImportHistory.imported_at.desc()).limit(100)
+    if source:
+        q = q.where(ImportHistory.source == source)
     with SessionLocal() as s:
-        for e in entries:
-            s.add(Entry(**e))
-        s.commit()
-    return {"ok": True, "imported": len(entries)}
+        return [{"id": r.id, "source": r.source, "imported_at": r.imported_at.isoformat(),
+                 "entries_count": r.entries_count, "errors": r.errors} for r in s.scalars(q)]
+
+
+@app.post("/imports/{import_id}/retry")
+def retry_import(import_id: int):
+    """Fehlerhaften Import wiederholen – idempotent, keine Duplikate.
+    Der ursprüngliche Payload wird aus der Historie nicht erneut gesendet;
+    der Client wiederholt denselben Batch über /imports/garmin (idempotent)."""
+    from sqlalchemy import select
+    from database.models.models import ImportHistory
+    with SessionLocal() as s:
+        rec = s.get(ImportHistory, import_id)
+        if not rec:
+            raise HTTPException(404, "Import nicht gefunden")
+        return {"ok": True, "note": "Client wiederholt denselben Batch über POST /imports/garmin",
+                "original": {"id": rec.id, "source": rec.source,
+                             "entries_count": rec.entries_count, "errors": rec.errors}}
+
+
+@app.get("/corrections")
+def list_corrections(entry_id: str | None = None):
+    """Nachvollziehbare Korrekturen (niemals stilles Überschreiben)."""
+    from sqlalchemy import select
+    from database.models.models import Correction
+    q = select(Correction).order_by(Correction.corrected_at.desc()).limit(100)
+    if entry_id:
+        q = q.where(Correction.entry_id == entry_id)
+    with SessionLocal() as s:
+        return [{"id": r.id, "entry_id": r.entry_id, "old_value": r.old_value,
+                 "new_value": r.new_value, "reason": r.reason,
+                 "corrected_at": r.corrected_at.isoformat()} for r in s.scalars(q)]
+
+
+@app.post("/garmin/import")
+def garmin_import_legacy(payload: dict):
+    """Legacy-Endpunkt (Kompatibilität für bestehende Clients): delegiert an
+    den neuen Import-Service (Deduplizierung + Historie inklusive)."""
+    from backend.services.import_service import run_import
+    try:
+        return run_import(payload)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
 
 
 @app.post("/sleep")
