@@ -1,0 +1,94 @@
+/* Dashboard-Basis-Styles (falls index.html sie nicht schon liefert). */
+:root {
+  --bg: #0f1117;
+  --card: #1a1d27;
+  --text: #e8eaf0;
+  --dim: #8b90a0;
+  --accent: #7c6cf0;
+  --ok: #3ecf8e;
+  --warn: #f0a35c;
+  --danger: #e05252;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+h1,
+h2 {
+  margin: 0 0 12px;
+}
+h1 {
+  font-size: 1.4rem;
+}
+h2 {
+  font-size: 1.05rem;
+}
+.dim {
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+.kpi {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpis .card {
+  margin: 0;
+}
+nav {
+  display: flex;
+  gap: 8px;
+  padding: 12px 0;
+  flex-wrap: wrap;
+}
+nav button {
+  width: auto;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+nav .on {
+  outline: 2px solid var(--ok);
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.filters select {
+  flex: 1;
+  min-width: 150px;
+}
+input,
+select,
+button {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #2c3140;
+  background: #22263340;
+  color: var(--text);
+  font: inherit;
+}
+button {
+  background: var(--accent);
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}

@@ -10,15 +10,38 @@
  *   abrufbar über `/sync/conflicts` und `useSyncStatus()`.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppState } from 'react-native';
+import { storage } from './storage';
 
-/** API_BASE: Env-Konfiguration statt hartkodierter LAN-IP (siehe .env.example). */
+/** AppState nur in RN vorhanden – im Web ein No-op-Adapter (visibilitychange). */
+const AppState = (() => {
+  // Dynamisch statt statisch importieren, damit Web-Bundles react-native nicht anziehen
+  const dynRequire = (globalThis as any).require;
+  try { if (dynRequire) return dynRequire('react-native').AppState; } catch { }
+  const listeners = new Set<(s: string) => void>();
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () =>
+      listeners.forEach(l => l(document.hidden ? 'background' : 'active')));
+  }
+  return { addEventListener: (_: string, cb: (s: string) => void) => { listeners.add(cb); return { remove: () => listeners.delete(cb) }; } };
+})();
+
+/** API_BASE: Env-Konfiguration statt hartkodierter LAN-IP (siehe .env.example).
+ *
+ * Expo (Mobile): EXPO_PUBLIC_API_URL (env.local)
+ * Vite (Web):    VITE_API_URL (vite lädt .env[.local] automatisch)
+ * Prod:          personalos.example.com
+ * Dev-Fallback:  LAN-IP des PCs (Handy im selben Netz)
+ */
+const viteEnv = (import.meta as any)?.env ?? {};
+const nodeEnv = (typeof process !== 'undefined' ? (process as any).env : undefined) ?? {};
+// Web-Dev: same-origin über Vite-Proxy (/api -> Backend) – keine CORS-/LAN-Probleme.
+const isWeb = typeof navigator !== 'undefined' && navigator.product !== 'ReactNative';
 export const API_BASE: string =
   (globalThis as any).EXPO_PUBLIC_API_URL ??
-  (process.env && (process.env as any).EXPO_PUBLIC_API_URL) ??
-  ((process.env as any)?.NODE_ENV === 'production'
-    ? 'https://personalos.example.com'
+  nodeEnv.EXPO_PUBLIC_API_URL ??
+  viteEnv.VITE_API_URL ??
+  (isWeb ? '/api'
+    : viteEnv.PROD ? 'https://personalos.example.com'
     : 'http://192.168.178.20:8000');
 
 type Listener = () => void;
@@ -39,7 +62,7 @@ let hydrated = false;
 
 async function persist() {
   try {
-    await AsyncStorage.multiSet([
+    await storage.multiSet([
       [CACHE_KEY, JSON.stringify(cache)],
       [QUEUE_KEY, JSON.stringify(queue)],
       [CONFLICT_KEY, JSON.stringify(conflicts)],
@@ -55,7 +78,7 @@ export async function initSync() {
   if (hydrated) return;
   hydrated = true;
   try {
-    const [c, q, k] = await AsyncStorage.multiGet([CACHE_KEY, QUEUE_KEY, CONFLICT_KEY]);
+    const [c, q, k] = await storage.multiGet([CACHE_KEY, QUEUE_KEY, CONFLICT_KEY]);
     if (c[1]) cache = JSON.parse(c[1]) ?? {};
     if (q[1]) queue = JSON.parse(q[1]) ?? [];
     if (k[1]) conflicts = JSON.parse(k[1]) ?? [];
@@ -285,7 +308,7 @@ export async function importGarmin(payload: any) {
 }
 
 async function persistImports() {
-  try { await AsyncStorage.setItem(IMPORTS_KEY, JSON.stringify(pendingImports)); } catch { }
+  try { await storage.setItem(IMPORTS_KEY, JSON.stringify(pendingImports)); } catch { }
 }
 
 async function flushImports() {
@@ -312,7 +335,7 @@ async function flushImports() {
 /** Beim Start: persistierte Import-Batches erneut senden (offline-tolerant). */
 export async function initImports() {
   try {
-    const raw = await AsyncStorage.getItem(IMPORTS_KEY);
+    const raw = await storage.getItem(IMPORTS_KEY);
     if (raw) pendingImports = JSON.parse(raw) ?? [];
   } catch { }
   if (pendingImports.length) await flushImports().catch(() => { });
@@ -326,3 +349,4 @@ export function todayISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+

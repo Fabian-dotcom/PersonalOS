@@ -17,10 +17,12 @@ from database.models.models import (Base, Checkin, CustomMetric, Entry, Event, G
 from backend.services import athletic, registry, voice
 from backend.integrations.garmin import validate_garmin_payload, daily_to_entries
 from backend.services.sync import router as sync_router
+from backend.services.analytics import router as analytics_router
 
 app = FastAPI(title="PersonalOS API", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(sync_router)
+app.include_router(analytics_router)
 
 
 @app.get("/health")

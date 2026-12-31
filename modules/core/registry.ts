@@ -11,7 +11,7 @@
  * - registryFieldsForCheckin(): core-Metriken für den Daily Check-in (G10)
  */
 import { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { storage } from './storage';
 import { API_BASE } from './api';
 
 const REGISTRY_KEY = 'personalos.registry.v1';
@@ -39,7 +39,7 @@ let registryListeners = new Set<() => void>();
 
 async function loadCached(): Promise<Registry | null> {
   try {
-    const raw = await AsyncStorage.getItem(REGISTRY_KEY);
+    const raw = await storage.getItem(REGISTRY_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
@@ -52,7 +52,7 @@ export async function initRegistry() {
     const res = await fetch(`${API_BASE}/registry`);
     const data: Registry = await res.json();
     registry = data;
-    await AsyncStorage.setItem(REGISTRY_KEY, JSON.stringify(data));
+    await storage.setItem(REGISTRY_KEY, JSON.stringify(data));
     registryListeners.forEach(l => l());
   } catch { /* offline: gecachte Registry bleibt */ }
 }
@@ -128,3 +128,4 @@ export function registryAutomaticMetrics(): RegistryMetric[] {
   if (!registry) return [];
   return registry.metrics.filter(m => m.frequency === 'automatic' && m.enabled);
 }
+
