@@ -1,0 +1,264 @@
+/**
+ * modules/core/api.ts – EINZIGE Datenschnittstelle der Mobile-App.
+ *
+ * Phase 2.5 – Sync-Härtung:
+ * - Revisionen: jeder Eintrag trägt eine Versionsnummer; Konflikt-
+ *   erkenntung serverseitig, statt unbemerktem Last-write-wins.
+ * - Push-ACK: Queue-Einträge werden erst NACH Server-Bestätigung (per
+ *   `_ref`) gelöscht – kein Verlust bei Verbindungsabbruch mitten im Push.
+ * - Persistenter Konflikt-Log (CONFLICT_KEY): überlebt App-Neustarts,
+ *   abrufbar über `/sync/conflicts` und `useSyncStatus()`.
+ */
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
+
+/** API_BASE: Env-Konfiguration statt hartkodierter LAN-IP (siehe .env.example). */
+export const API_BASE: string =
+  (globalThis as any).EXPO_PUBLIC_API_URL ??
+  (process.env && (process.env as any).EXPO_PUBLIC_API_URL) ??
+  ((process.env as any)?.NODE_ENV === 'production'
+    ? 'https://personalos.example.com'
+    : 'http://192.168.178.20:8000');
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+const emit = () => listeners.forEach(l => l());
+
+const CACHE_KEY = 'personalos.cache.v3';
+const CONFLICT_KEY = 'personalos.conflicts.v1';
+const QUEUE_KEY = 'personalos.queue.v1';
+
+/** Queue-Eintrag: Daten + Queue-Position (_ref) + Revision. */
+type Queued = Record<string, any> & { _ref: string };
+
+let cache: Record<string, any[]> = {};
+let queue: Queued[] = [];          // noch nicht bestätigt gesendete Writes
+let conflicts: any[] = [];
+let hydrated = false;
+
+async function persist() {
+  try {
+    await AsyncStorage.multiSet([
+      [CACHE_KEY, JSON.stringify(cache)],
+      [QUEUE_KEY, JSON.stringify(queue)],
+      [CONFLICT_KEY, JSON.stringify(conflicts)],
+    ]);
+  } catch { }
+}
+
+/**
+ * App wird nach Tagen geöffnet: Queue wird wieder aufgenommen.
+ * initSync() lädt Cache + Konflikt-Log, pullt, pusht die komplette Queue.
+ */
+export async function initSync() {
+  if (hydrated) return;
+  hydrated = true;
+  try {
+    const [c, q, k] = await AsyncStorage.multiGet([CACHE_KEY, QUEUE_KEY, CONFLICT_KEY]);
+    if (c[1]) cache = JSON.parse(c[1]) ?? {};
+    if (q[1]) queue = JSON.parse(q[1]) ?? [];
+    if (k[1]) conflicts = JSON.parse(k[1]) ?? [];
+    emit();
+  } catch { }
+  try {
+    const res = await fetch(`${API_BASE}/sync/pull`);
+    const data = await res.json();
+    for (const e of data.entries ?? []) {
+      const list = cache.entries ?? (cache.entries = []);
+      mergeEntry(list, e);
+    }
+    await pushQueue();
+    emit();
+    await persist();
+  } catch { /* offline: Cache bleibt, Queue bleibt erhalten */ }
+}
+
+/**
+ * Konfliktbehandlung:
+ * - Lokale ungesendete Änderung gewinnt gegen Server-Änderung (protokolliert).
+ * - Sonst: höhere Revision gewinnt – niedrigere überschreibt nie unbemerkt.
+ */
+function mergeEntry(list: any[], e: any) {
+  const i = list.findIndex((x) => x.id === e.id);
+  const local = i >= 0 ? list[i] : null;
+  if (local?.pending) {
+    if ((local.revision ?? 1) >= (e.revision ?? 1)) {
+      conflicts.push({ id: e.id, metric: e.metric, winner: 'local', server: e, at: new Date().toISOString() });
+      return;
+    }
+  }
+  if (i >= 0) {
+    if ((list[i].revision ?? 1) > (e.revision ?? 1)) {
+      conflicts.push({ id: e.id, metric: e.metric, winner: 'local-cache', server: e, at: new Date().toISOString() });
+      return;
+    }
+    list[i] = e;
+  } else {
+    list.push(e);
+  }
+}
+
+let pushTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Push mit ACK-Vertrag: Sendet den Batch, löscht NUR die Einträge aus der
+ * Queue, deren `_ref` im Server-Ack bestätigt wurde. Bleibt der Rest
+ * (z. B. 500-Fehler, Abbruch mitten im Push) in der Queue → Retry/Backoff.
+ */
+async function pushQueue(attempt = 1): Promise<void> {
+  if (!queue.length) return;
+  try {
+    const res = await fetch(`${API_BASE}/sync/push`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client: 'mobile', entries: queue }),
+    });
+    if (!res.ok) throw new Error(`push ${res.status}`);
+    const data = await res.json();
+    const acked = new Set<string>((data.acks ?? []).map((a: any) => a.client_ref));
+    const conflicts = data.conflicts ?? [];
+    if (conflicts.length) {
+      for (const c of conflicts) {
+        conflicts.push({ ...c, at: new Date().toISOString() });
+      }
+    }
+    // Nur bestätigte Einträge aus der Queue entfernen
+    queue = queue.filter(q => !acked.has(q._ref));
+    await persist();
+    if (queue.length) throw new Error(`${queue.length} unbestätigt`);
+  } catch (err) {
+    if (attempt >= 5) throw err;      // Queue bleibt – Retry beim nächsten Trigger
+    const delay = Math.min(30000, 500 * 2 ** attempt);
+    pushTimer && clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { pushQueue(attempt + 1); }, delay);
+  }
+}
+
+/** Lokal schreiben + in die Sync-Queue (sync, sobald der Server bestätigt). */
+export async function pushEntry(entry: Record<string, any>) {
+  const list = cache.entries ?? (cache.entries = []);
+  const id = entry.id ?? Math.random().toString(36).slice(2);
+  const existing = list.findIndex((x: any) => x.id === id);
+  const record = {
+    ...entry, id, revision: ((existing >= 0 ? list[existing].revision : 0) ?? 0) + 1,
+    pending: true, _ref: Math.random().toString(36).slice(2),
+  };
+  if (existing >= 0) list[existing] = record; else list.push(record);
+  queue.push(record);
+  emit();
+  persist();
+  try { await pushQueue(); } catch { }
+}
+
+export function useEntries(): any[] {
+  useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => cache.entries ?? [],
+    () => [],
+  );
+  return cache.entries ?? [];
+}
+
+/** AppState-Flush: bei Hintergrund sofort pushen (Muster aus AthletOS-Store). */
+let registered = false;
+export function registerAppStateFlush() {
+  if (registered) return () => { };
+  registered = true;
+  const sub = AppState.addEventListener('change', (state: string) => {
+    if (state === 'background' || state === 'inactive') {
+      pushQueue().catch(() => { });
+      persist();
+    }
+  });
+  return () => sub.remove();
+}
+
+export function useSyncStatus() {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const check = () =>
+      fetch(`${API_BASE}/health`).then(() => setOnline(true)).catch(() => setOnline(false));
+    check();
+    const t = setInterval(check, 30000);   // automatische Erkennung, Server erreichbar?
+    return () => clearInterval(t);
+  }, []);
+  return {
+    online,
+    pending: queue.length,
+    conflicts: conflicts.length,
+  };
+}
+
+/** Persistenter Konflikt-Log (UI: Einstellungen → Sync-Verwaltung). */
+export function useConflicts(): any[] {
+  useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => conflicts,
+    () => [],
+  );
+  return conflicts;
+}
+
+export async function fetchServerConflicts(): Promise<any[]> {
+  const res = await fetch(`${API_BASE}/sync/conflicts`);
+  return res.json();
+}
+
+// ---- Domain-Funktionen (rufen POST-Endpunkte und spiegeln in entries) ----
+
+export async function saveCheckin(date: string, payload: Record<string, any[]>, reflections: Record<string, string | null> = {}) {
+  await fetch(`${API_BASE}/checkins`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date, payload, ...reflections }),
+  });
+  // zusätzlich in entries spiegeln (Offline-Fallback)
+  for (const [cat, list] of Object.entries(payload)) {
+    for (const e of list) pushEntry({ ...e, category: cat, date, source: 'manual' });
+  }
+}
+
+export async function apiAddTraining(t: Record<string, any>) {
+  await fetch(`${API_BASE}/trainings`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(t),
+  });
+  await pushEntry({ category: 'fitness', metric: 'workout_minutes', value: t.duration, unit: 'min', date: t.date, source: 'athleticos' });
+}
+
+export async function saveRecovery(r: Record<string, any>) {
+  await fetch(`${API_BASE}/recovery`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(r),
+  });
+}
+
+export async function getRecovery(date: string) {
+  const res = await fetch(`${API_BASE}/recovery/${date}`);
+  return res.json();
+}
+
+export async function parseVoice(text: string) {
+  const res = await fetch(`${API_BASE}/voice/parse`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  return res.json();
+}
+
+export async function confirmVoice(entries: any[]) {
+  for (const e of entries) await pushEntry({ ...e, confidence: 'confirmed' });
+}
+
+export async function importGarmin(payload: any) {
+  const res = await fetch(`${API_BASE}/garmin/import`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.json();
+}
+
+export function todayISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}

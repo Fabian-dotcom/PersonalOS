@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install fastapi "uvicorn[standard]" sqlalchemy pydantic pytest
+      - name: Regressionstests (Recovery + Garmin, übernommene AthletOS-Logik)
+        working-directory: backend
+        run: python tests/test_regression.py
+      - name: Syntax-Check aller Module
+        run: python -m compileall backend database -q
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference/AthletOS
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      # Reference-Repo wird für den Typecheck gebraucht (Junction-Inhalt)
+      - name: AthletOS-Referenz klonen
+        run: |
+          git clone --depth 1 https://github.com/Fabian-dotcom/AthletOS /tmp/athletos || true
+          if [ -d /tmp/athletos ]; then rsync -a /tmp/athletos/ ./; fi
+      - run: npm install --no-audit --no-fund
+        if: hashFiles('package.json') != ''
+      - run: npx tsc -p tsconfig.json --noEmit
+        if: hashFiles('tsconfig.json') != ''

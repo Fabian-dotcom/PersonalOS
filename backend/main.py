@@ -1,0 +1,388 @@
+"""PersonalOS Backend – FastAPI Entry-Point (modularer Monolith)."""
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from database.models.models import (Base, Checkin, Entry, Event, Goal, Meal, Project,
+                                    RecoveryEntry, SessionLocal, ShoppingItem,
+                                    SleepRecord, Task, Transaction, TrainingSession,
+                                    WorkoutPlan, engine, init_db)
+from backend.services import athletic, voice
+from backend.integrations.garmin import validate_garmin_payload, daily_to_entries
+from backend.services.sync import router as sync_router
+
+app = FastAPI(title="PersonalOS API", version="2.0.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(sync_router)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "personalos", "version": "2.0.0"}
+
+
+@app.on_event("startup")
+def startup():
+    init_db()
+
+
+# ---------- Helpers ----------
+
+def as_dict(r) -> dict:
+    d = {c.name: getattr(r, c.name) for c in r.__table__.columns}
+    for k, v in list(d.items()):
+        if isinstance(v, datetime):
+            d[k] = v.isoformat()
+    for k in ("sets_json", "metrics_json", "exercises_json", "ingredients"):
+        if isinstance(d.get(k), str):
+            try:
+                d[k.replace("_json", "")] = json.loads(d.pop(k))
+            except json.JSONDecodeError:
+                d.pop(k)
+    return d
+
+
+class EntryIn(BaseModel):
+    category: str
+    metric: str
+    value: object | None = None
+    unit: str = "text"
+    status: str = "recorded"
+    source: str = "manual"
+    confidence: str = "confirmed"
+    date: str | None = None
+    id: str | None = None
+
+
+class CheckinIn(BaseModel):
+    date: str
+    payload: dict = {}
+    reflection_good: str | None = None
+    reflection_better: str | None = None
+    reflection_learned: str | None = None
+    reflection_tomorrow: str | None = None
+
+
+class TrainingIn(BaseModel):
+    kind: str
+    date: str
+    duration: float
+    distance: float | None = None
+    rpe: int | None = None
+    notes: str | None = None
+    sets: list[dict] | None = None
+    metrics: dict | None = None
+
+
+class RecoveryIn(BaseModel):
+    date: str
+    sleep_hours: float | None = None
+    sleep_quality: int | None = None
+    fatigue: int | None = None
+    soreness: int | None = None
+    wellbeing: int | None = None
+    notes: str | None = None
+
+
+class TransactionIn(BaseModel):
+    date: str
+    kind: str                      # income | expense
+    amount: float
+    category: str | None = None
+    note: str | None = None
+
+
+class ProjectIn(BaseModel):
+    title: str
+    description: str | None = None
+    status: str = "active"
+    weekly_goal_hours: float = 0
+    deadline: str | None = None
+
+
+class GoalIn(BaseModel):
+    title: str
+    category: str = "goals"
+    start_date: str
+    target_date: str | None = None
+    progress: float = 0
+    measurable: str | None = None
+
+
+# ---------- Entries (Kern) ----------
+
+@app.post("/entries")
+def create_entry(e: EntryIn):
+    with SessionLocal() as s:
+        row = Entry(
+            id=e.id, category=e.category, metric=e.metric,
+            value=json.dumps(e.value) if not isinstance(e.value, str) else e.value,
+            unit=e.unit, status=e.status, source=e.source, confidence=e.confidence,
+            date=e.date or datetime.now().date().isoformat())
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.get("/entries")
+def list_entries(date: str | None = None, category: str | None = None,
+                 metric: str | None = None, source: str | None = None):
+    from sqlalchemy import select
+    q = select(Entry)
+    if date:
+        q = q.where(Entry.date == date)
+    if category:
+        q = q.where(Entry.category == category)
+    if metric:
+        q = q.where(Entry.metric == metric)
+    if source:
+        q = q.where(Entry.source == source)
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(q).all()]
+
+
+@app.get("/stats/{metric}")
+def stats(metric: str, from_: str, to: str):
+    from sqlalchemy import func, select
+    with SessionLocal() as s:
+        rows = s.execute(
+            select(Entry.date, func.avg(func.cast(Entry.value, __import__("sqlalchemy").Float)).label("v"))
+            .where(Entry.metric == metric, Entry.date >= from_, Entry.date <= to,
+                   Entry.status == "recorded", Entry.value.isnot(None))
+            .group_by(Entry.date).order_by(Entry.date)).all()
+    return [{"date": d, "value": v} for d, v in rows]
+
+
+# ---------- Check-ins / Journal ----------
+
+@app.post("/checkins")
+def save_checkin(c: CheckinIn):
+    with SessionLocal() as s:
+        row = s.query(Checkin).filter_by(date=c.date).first()
+        payload = json.dumps(c.payload)
+        if row:
+            for f in ("payload", "reflection_good", "reflection_better",
+                      "reflection_learned", "reflection_tomorrow"):
+                setattr(row, f, payload if f == "payload" else getattr(c, f))
+        else:
+            row = Checkin(date=c.date, payload=payload, reflection_good=c.reflection_good,
+                          reflection_better=c.reflection_better,
+                          reflection_learned=c.reflection_learned,
+                          reflection_tomorrow=c.reflection_tomorrow)
+            s.add(row)
+        for cat, entries in c.payload.items():
+            for e in entries:
+                try:
+                    create_entry(EntryIn(**{**e, "category": e.get("category", cat)}))
+                except Exception:
+                    pass
+        s.commit()
+        return {"ok": True}
+
+
+@app.get("/checkins/{day}")
+def get_checkin(day: str):
+    with SessionLocal() as s:
+        row = s.query(Checkin).filter_by(date=day).first()
+        if not row:
+            return None
+        d = as_dict(row)
+        d["payload"] = json.loads(d["payload"])
+        return d
+
+
+@app.post("/voice/parse")
+def voice_parse(body: dict):
+    return voice.parse(body.get("text") or "")
+
+
+# ---------- AthleticOS ----------
+
+@app.post("/trainings")
+def add_training(t: TrainingIn):
+    with SessionLocal() as s:
+        row = TrainingSession(kind=t.kind, date=t.date, duration=t.duration,
+                              distance=t.distance, rpe=t.rpe, notes=t.notes,
+                              sets_json=json.dumps(t.sets) if t.sets else None,
+                              metrics_json=json.dumps(t.metrics) if t.metrics else None)
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.get("/trainings")
+def list_trainings(date: str | None = None):
+    from sqlalchemy import select
+    q = select(TrainingSession).order_by(TrainingSession.date.desc())
+    if date:
+        q = q.where(TrainingSession.date == date)
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(q).all()]
+
+
+@app.post("/recovery")
+def save_recovery(r: RecoveryIn):
+    with SessionLocal() as s:
+        row = s.query(RecoveryEntry).filter_by(date=r.date).first()
+        if row:
+            for k, v in r.model_dump().items():
+                setattr(row, k, v)
+        else:
+            row = RecoveryEntry(**r.model_dump())
+            s.add(row)
+        s.commit()
+    return recovery_for(r.date)
+
+
+@app.get("/recovery/{day}")
+def recovery_for(day: str):
+    """AthletOS-Formel: Recovery-Score aus Check-in + letzten Trainings."""
+    with SessionLocal() as s:
+        entry = s.query(RecoveryEntry).filter_by(date=day).first()
+        recent = s.query(TrainingSession).order_by(TrainingSession.date.desc()).limit(10).all()
+    return athletic.compute_recovery(
+        as_dict(entry) if entry else None,
+        [as_dict(t) for t in recent])
+
+
+@app.post("/workout_plans")
+def add_plan(p: dict):
+    with SessionLocal() as s:
+        row = WorkoutPlan(title=p["title"], focus=p.get("focus"),
+                          day_of_week=p.get("day_of_week"),
+                          exercises_json=json.dumps(p.get("exercises", [])))
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.get("/workout_plans")
+def list_plans():
+    from sqlalchemy import select
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(select(WorkoutPlan)).all()]
+
+
+# ---------- HealthOS ----------
+
+@app.post("/garmin/import")
+def garmin_import(payload: dict):
+    ok, err, daily = validate_garmin_payload(payload)
+    if not ok:
+        raise HTTPException(400, err)
+    entries = daily_to_entries(daily)
+    with SessionLocal() as s:
+        for e in entries:
+            s.add(Entry(**e))
+        s.commit()
+    return {"ok": True, "imported": len(entries)}
+
+
+@app.post("/sleep")
+def upsert_sleep(r: dict):
+    with SessionLocal() as s:
+        row = s.query(SleepRecord).filter_by(date=r["date"]).first()
+        if row:
+            for k, v in r.items():
+                if hasattr(row, k):
+                    setattr(row, k, v)
+        else:
+            row = SleepRecord(date=r["date"], bed_time=r.get("bed_time"),
+                              wake_time=r.get("wake_time"),
+                              quality_subj=r.get("quality_subj"),
+                              garmin_score=r.get("garmin_score"))
+            s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+# ---------- CalendarOS ----------
+
+@app.get("/events")
+def list_events():
+    from sqlalchemy import select
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(select(Event)).all()]
+
+
+@app.post("/events")
+def add_event(e: dict):
+    with SessionLocal() as s:
+        row = Event(**{k: v for k, v in e.items() if hasattr(Event, k)})
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+# ---------- FinanceOS ----------
+
+@app.post("/transactions")
+def add_transaction(t: TransactionIn):
+    with SessionLocal() as s:
+        row = Transaction(**t.model_dump())
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.get("/transactions/summary")
+def finance_summary():
+    with SessionLocal() as s:
+        rows = s.query(Transaction).all()
+    income = sum(t.amount for t in rows if t.kind == "income")
+    expense = sum(t.amount for t in rows if t.kind == "expense")
+    return {"income": income, "expense": expense, "balance": income - expense, "count": len(rows)}
+
+
+# ---------- ProjectOS ----------
+
+@app.get("/projects")
+def list_projects():
+    from sqlalchemy import select
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(select(Project)).all()]
+
+
+@app.post("/projects")
+def add_project(p: ProjectIn):
+    with SessionLocal() as s:
+        row = Project(**p.model_dump())
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.post("/goals")
+def add_goal(g: GoalIn):
+    with SessionLocal() as s:
+        row = Goal(**g.model_dump())
+        s.add(row)
+        s.commit()
+        return as_dict(row)
+
+
+@app.get("/goals")
+def list_goals():
+    from sqlalchemy import select
+    with SessionLocal() as s:
+        return [as_dict(r) for r in s.scalars(select(Goal)).all()]
+
+
+@app.get("/export")
+def export_all():
+    out = {}
+    with SessionLocal() as s:
+        for cls in (Entry, Checkin, TrainingSession, RecoveryEntry, SleepRecord,
+                    Meal, Event, Task, Transaction, Project, Goal, WorkoutPlan):
+            try:
+                out[cls.__tablename__] = [as_dict(r) for r in s.query(cls).all()]
+            except Exception as ex:            # Tabelle evtl. noch nicht migriert
+                out[cls.__tablename__] = {"error": str(ex)}
+    return out

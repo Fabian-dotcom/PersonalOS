@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.npm/
+
+# Expo / React Native
+.expo/
+*.log
+android/build/
+ios/Pods/
+
+# Python / Backend
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Datenbanken & lokale Daten – NIE committen (persönliche Lebensdaten!)
+*.db
+*.db-wal
+*.db-shm
+backend/server/data/
+database/server/data/
+
+# Env-Konfiguration (enthält LAN-IPs, URLs)
+.env
+.env.local
+
+# Referenz-Repo (nur lokal klonen, nicht forken)
+# reference/AthletOS wird als Junction/Referenz geführt und beim Clone
+# mit `git clone https://github.com/Fabian-dotcom/AthletOS reference/AthletOS`
+# wiederhergestellt.
+reference/AthletOS/
+
+# Junctions (Windows-spezifisch, werden nicht versioniert)
+apps/mobile
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build-Artefakte
+dist/
+build/
+*.tsbuildinfo

@@ -1,0 +1,21 @@
+{
+  "name": "lifeos",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "server"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @lifeos/server",
+    "dev:web": "npm run dev -w @lifeos/web",
+    "dev:athleticos": "npm run dev -w @lifeos/athleticos",
+    "dev:financeos": "npm run dev -w @lifeos/financeos",
+    "dev:focusos": "npm run dev -w @lifeos/focusos",
+    "dev:learnos": "npm run dev -w @lifeos/learnos",
+    "dev:journalos": "npm run dev -w @lifeos/journalos",
+    "dev:projectos": "npm run dev -w @lifeos/projectos",
+    "dev:healthdash": "npm run dev -w @lifeos/healthdash",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
