@@ -276,7 +276,8 @@ let pendingImports: any[] = [];
  *  3. Server-Import ist idempotent → Retry erzeugt KEINE Duplikate
  */
 export async function importGarmin(payload: any) {
-  const item = { id: Math.random().toString(36).slice(2), payload };
+  const item: { id: string; payload: any; result?: any } =
+    { id: Math.random().toString(36).slice(2), payload };
   pendingImports.push(item);
   await persistImports();
   await flushImports();
