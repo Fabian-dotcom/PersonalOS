@@ -25,11 +25,13 @@ database/server/data/
 .env
 .env.local
 
-# Referenz-Repo (nur lokal klonen, nicht forken)
-# reference/AthletOS wird als Junction/Referenz geführt und beim Clone
-# mit `git clone https://github.com/Fabian-dotcom/AthletOS reference/AthletOS`
-# wiederhergestellt.
-reference/AthletOS/
+# Referenz-Repo (nur lokal klonen, nicht forken) – ABER: modules/core-Kopie
+# ist Build-Eingang für den Android-APK (Weg A) und wird versioniert.
+reference/AthletOS/*
+!reference/AthletOS/modules
+!reference/AthletOS/eas.json
+!reference/AthletOS/app.json
+!reference/AthletOS/assets
 
 # Junctions (Windows-spezifisch, werden nicht versioniert)
 apps/mobile
