@@ -294,7 +294,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(59,111,216,0.4)",
   },
-  nextPillText: { color: "#6FB2FF", fontSize: 12, fontWeight: "600" },
+  nextPillText: { color: colors.accent, fontSize: 12, fontWeight: "600" },
   nextMeta: { flexDirection: "row", gap: spacing(4), flexWrap: "wrap" },
   nextMetaItem: { color: colors.textDim, fontSize: 13 },
   blk: {

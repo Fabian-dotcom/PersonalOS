@@ -47,6 +47,11 @@ export const API_BASE: string =
 type Listener = () => void;
 const listeners = new Set<Listener>();
 const emit = () => listeners.forEach(l => l());
+const EMPTY_ENTRIES: any[] = [];
+const subscribe = (listener: Listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
 
 const CACHE_KEY = 'personalos.cache.v3';
 const CONFLICT_KEY = 'personalos.conflicts.v1';
@@ -59,15 +64,17 @@ let cache: Record<string, any[]> = {};
 let queue: Queued[] = [];          // noch nicht bestätigt gesendete Writes
 let conflicts: any[] = [];
 let hydrated = false;
+const getEntries = () => cache.entries ?? EMPTY_ENTRIES;
 
-async function persist() {
+async function persist(): Promise<boolean> {
   try {
     await storage.multiSet([
       [CACHE_KEY, JSON.stringify(cache)],
       [QUEUE_KEY, JSON.stringify(queue)],
       [CONFLICT_KEY, JSON.stringify(conflicts)],
     ]);
-  } catch { }
+    return true;
+  } catch { return false; }
 }
 
 /**
@@ -170,17 +177,16 @@ export async function pushEntry(entry: Record<string, any>) {
   if (existing >= 0) list[existing] = record; else list.push(record);
   queue.push(record);
   emit();
-  persist();
-  try { await pushQueue(); } catch { }
+  // Lokal zuerst: nur wenn der Schreibvorgang wirklich geklappt hat, gilt
+  // der Eintrag als gespeichert. Server-Sync läuft danach im Hintergrund.
+  const written = await persist();
+  if (!written) throw new Error('Lokales Speichern fehlgeschlagen');
+  pushQueue().catch(() => { });
+  return record;
 }
 
 export function useEntries(): any[] {
-  useSyncExternalStore(
-    (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => cache.entries ?? [],
-    () => [],
-  );
-  return cache.entries ?? [];
+  return useSyncExternalStore(subscribe, getEntries, getEntries);
 }
 
 /** AppState-Flush: bei Hintergrund sofort pushen (Muster aus AthletOS-Store). */
@@ -232,17 +238,16 @@ export async function fetchServerConflicts(): Promise<any[]> {
 // (queue/entries), dann Server. Kein Datenverlust ohne Server. ----
 
 export async function saveCheckin(date: string, payload: Record<string, any[]>, reflections: Record<string, string | null> = {}) {
-  // 1) LOKAL ZUERST: in entries spiegeln + Queue (offline-fähig)
+  // 1) LOKAL ZUERST: in entries spiegeln + Queue (offline-fähig).
+  // Wirft, wenn das lokale Schreiben fehlschlägt → UI zeigt keinen Erfolg.
   for (const [cat, list] of Object.entries(payload)) {
-    for (const e of list) await pushEntry({ ...e, category: cat, date, source: 'manual' });
+      for (const e of list) await pushEntry({ ...e, id: `${date}:${e.metric}`, category: cat, date, source: 'manual' });
   }
-  // 2) Check-in-Dokument serverseitig (Reflexionen), best effort
-  try {
-    await fetch(`${API_BASE}/checkins`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, payload, ...reflections }),
-    });
-  } catch { /* Queue hat die Werte bereits; Reflexionen beim nächsten Sync */ }
+  // 2) Check-in-Dokument serverseitig (Reflexionen), best effort – ohne Warten.
+  fetch(`${API_BASE}/checkins`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date, payload, ...reflections }),
+  }).catch(() => { /* Queue hat die Werte bereits; Reflexionen beim nächsten Sync */ });
 }
 
 export async function apiAddTraining(t: Record<string, any>) {

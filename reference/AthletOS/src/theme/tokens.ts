@@ -1,69 +1,103 @@
 /**
- * ATHLETIC OS – Design Tokens
- * 1:1-Übersetzung des SaniAlarmPlaner-Layouts in dunkel:
- *  - Kacheln/Next-Card sind DUNKLE Flächen (--card:#272727) auf hellem Grund →
- *    hier: dunkle Flächen (#1C1D21) auf tiefstem Grund (#0F1013)
- *  - Content-Karten sind helle Flächen (--surface:#FFFFFF) → hier: erhöhte
- *    dunkle Flächen (#232529)
- *  - Werte groß & LIGHT (font-weight 300, 40px) wie .stat .val
- *  - Buttons: Pill-Form (radius 99), Primary mit farbigem Schatten
- *  - Segmented Control: eingefärbte Gruppe mit weißem aktiven Segment
- *  - Eyebrow 12px/1.2px letter-spacing, Pills blau-Ton wie .pill
+ * PersonalOS – Design Tokens
+ * Quelle: Design-Canvas „PersonalOS Design" (hell & dunkel).
+ *  - Weißer Grund, fast schwarzer Text, eine Akzentfarbe (#1F4BFF hell, #7D97FF dunkel)
+ *  - Große schmale Zahlen: Barlow Condensed, Fließtext: Inter
+ *  - Kacheln: #F4F5F7, Radius 16, dünne Linien #E6E8EC statt Schatten
  */
 export const colors = {
-  // Basis: tiefdunkler Grund, dunkle Kacheln, erhöhte Karten
-  bg: '#0F1013',            // entspricht var(--bg) (Seite)
-  card: '#1C1D21',          // entspricht var(--card) – dunkle Stat-Kacheln & Next-Card
-  surface: '#232529',       // entspricht var(--surface) – Content-Karten & Inputs
-  surfaceAlt: '#1C1D21',    // Sekundärflächen (wie .blk-Fläche)
-  border: 'rgba(255,255,255,0.07)',
-  borderStrong: 'rgba(255,255,255,0.13)',
+  // Basis
+  bg: '#FFFFFF',
+  card: '#F4F5F7',
+  surface: '#F4F5F7',
+  surfaceAlt: '#F4F5F7',
+  tile: '#F4F5F7',
+  border: '#E6E8EC',
+  borderStrong: '#D5D9E0',
 
   // Text
-  text: '#F2F2F0',
-  textDim: '#A9A9A3',       // exakt --muted/#A9A9A3 aus der Sani-App
-  textFaint: '#6F6E68',     // exakt --muted
+  text: '#101216',
+  textDim: '#5E6570',
+  textFaint: '#8A9099',
+  ink: '#101216',
+  onAccent: '#FFFFFF',
 
-  // Akzent (Strava-Orange statt Sani-Blau)
-  accent: '#FC5200',
-  accentSoft: 'rgba(252,82,0,0.16)',
-  // Sani-.pill-Blau für Infos/Pills beibehalten
-  infoBlue: '#6FB2FF',
+  // Akzent – einzige Aktions-/Fortschrittsfarbe
+  accent: '#1F4BFF',
+  accentSoft: 'rgba(31,75,255,0.10)',
+  accentMuted: '#C9D3FF',
+  accentDark: '#7D97FF',
+  infoBlue: '#1F4BFF',
 
-  // Kategorien (Sani-Farbwelt, angepasst)
-  school: '#3B6FD8',
-  strength: '#D2588F',
-  run: '#2F8F6B',
-  rowing: '#1F8FA0',
-  sprint: '#C8741F',
-  nutrition: '#8FA31F',
-  sleep: '#8A6FE0',         // näher an Sani-Lavender (#C8A8F6 dunkel adaptiert)
-  project: '#A146C0',
-  leisure: '#3E7C8B',
+  // Status
+  success: '#0F5A2A',
+  successSoft: '#E5F4EA',
+  warning: '#8A5A00',
+  danger: '#B42318',
+  dangerSoft: '#FDECEA',
 
-  // Status (Sani: --green/--red/--orange)
-  success: '#34C759',
-  warning: '#FFC107',
-  danger: '#DC3545',
+  // Kategorien – zurückhaltend, blau/neutral statt Regenbogen
+  school: '#1F4BFF',
+  sport: '#1F4BFF',
+  strength: '#3E5FD8',
+  run: '#2F6BE0',
+  rowing: '#4C6FE6',
+  sprint: '#6D86E8',
+  nutrition: '#4B64C8',
+  sleep: '#7D97FF',
+  project: '#334E9E',
+  leisure: '#7B8494',
+  other: '#8A9099',
+
+  // Widget (dunkle Kachel wie im Canvas)
+  widgetBg: '#17191E',
+  widgetText: '#F4F5F7',
+  widgetMuted: '#9BA1AC',
+  widgetAccent: '#7D97FF',
+  widgetOnAccent: '#0C0D10',
 } as const;
 
 export type CategoryColor = typeof colors;
 
-export const typography = {
-  display: { fontSize: 34, fontWeight: '400' as const, letterSpacing: -0.6 },  // wie h1 (34px, w400)
-  title: { fontSize: 26, fontWeight: '400' as const, letterSpacing: -0.3 },    // wie .next .date
-  heading: { fontSize: 17, fontWeight: '600' as const, letterSpacing: -0.1 },
-  body: { fontSize: 15, fontWeight: '400' as const },
-  caption: { fontSize: 13, fontWeight: '400' as const },
-  micro: { fontSize: 11, fontWeight: '600' as const, letterSpacing: 0.6 },
+/** Schriftfamilien (expo-font, geladen in app/_layout.tsx) */
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  num: 'BarlowCondensed_700Bold',
+  numSemi: 'BarlowCondensed_600SemiBold',
 } as const;
 
+export const typography = {
+  display: { fontFamily: fonts.bold, fontSize: 28, letterSpacing: -0.2 },
+  title: { fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.1 },
+  heading: { fontFamily: fonts.semibold, fontSize: 16 },
+  body: { fontFamily: fonts.regular, fontSize: 15 },
+  caption: { fontFamily: fonts.regular, fontSize: 13 },
+  micro: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.4 },
+} as const;
+
+/** Abstände nur aus dieser Skala. */
+export const space = {
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+} as const;
+
+/** Bestehender Helfer (Legacy-Screens): 4er-Raster. */
 export const spacing = (n: number) => n * 4;
 
 export const radius = {
-  sm: 9,      // .seg button
-  md: 14,     // .blk / inputs (12–14px)
-  lg: 22,     // .card (22px) & .next
-  tile: 20,   // .stat (20px)
-  full: 99,   // .btn / .pill
+  sm: 8,
+  md: 12,
+  lg: 16,
+  tile: 16,
+  sheet: 24,
+  full: 99,
 } as const;

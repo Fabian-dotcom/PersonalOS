@@ -1,26 +1,17 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
-  Modal,
-  Pressable,
   TextInput,
-  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, radius, typography } from "../../src/theme";
-import {
-  Card,
-  Section,
-  Button,
-  Pill,
-  EmptyState,
-  Stat,
-} from "../../src/components/ui";
-import { glyphFor } from "../../src/components/icons";
-import { addTraining, deleteTraining, useDB } from '@personalos/core';
+import { colors, fonts, radius, space } from "../../src/theme";
+import { Button } from "../../src/components/ui";
+import { addTraining, deleteTraining, useDB } from "@personalos/core";
 import { fmtShort, fmtDuration, iso } from "../../src/lib/date";
 import { SPORT_META, SportKind, TrainingSession } from "../../src/lib/types";
 
@@ -44,119 +35,137 @@ export default function TrainingScreen() {
   const pb5k = best5k.length ? Math.min(...best5k) : null;
   const totalKm = byKind("run").reduce((s, t) => s + (t.distance ?? 0), 0);
   const rowKm = byKind("rowing").reduce((s, t) => s + (t.distance ?? 0), 0);
+  const last = list[0];
 
   return (
     <ScrollView
       style={s.root}
-      contentContainerStyle={[
-        s.content,
-        { paddingTop: insets.top + spacing(4) },
-      ]}
+      contentContainerStyle={[s.content, { paddingTop: insets.top + space.xl }]}
       showsVerticalScrollIndicator={false}
     >
       <View style={s.head}>
-        <Text style={s.title}>Training</Text>
-        <TouchableOpacity onPress={() => setFormOpen(true)} style={s.addButton}>
-          <Text style={s.addText}>ï¼‹ Einheit</Text>
-        </TouchableOpacity>
+        <View>
+          <Text style={s.kicker}>Training</Text>
+          <Text style={s.h1}>Einheiten</Text>
+        </View>
+        <Pressable onPress={() => setFormOpen(true)} style={s.addButton}>
+          <Text style={s.addText}>+ Einheit</Text>
+        </Pressable>
       </View>
 
-      {/* Sportart-Kacheln */}
-      <View style={s.kindGrid}>
+      {last ? (
+        <View>
+          <Text style={s.heroKicker}>
+            {SPORT_META[last.kind].label} · {fmtShort(new Date(last.date))}
+          </Text>
+          <Text style={s.heroNumber}>
+            {last.distance
+              ? last.distance.toFixed(2).replace(".", ",")
+              : `${last.duration}`}
+          </Text>
+          <Text style={s.heroUnit}>
+            {last.distance ? "Kilometer" : "Minuten"}
+          </Text>
+        </View>
+      ) : (
+        <View>
+          <Text style={s.heroKicker}>Noch keine Einheit</Text>
+          <Text style={s.heroNumber}>0,00</Text>
+          <Text style={s.heroUnit}>Kilometer</Text>
+        </View>
+      )}
+
+      <View style={s.kindRow}>
         {KINDS.map((k) => {
-          const meta = SPORT_META[k];
+          const on = kindFilter === k;
           const n = byKind(k).length;
           return (
-            <TouchableOpacity
+            <Pressable
               key={k}
-              style={[
-                s.kindTile,
-                { borderColor: kindFilter === k ? meta.color : colors.border },
-              ]}
-              onPress={() => setKindFilter(kindFilter === k ? "all" : k)}
+              style={[s.kindChip, on && s.kindChipOn]}
+              onPress={() => setKindFilter(on ? "all" : k)}
             >
-              <Text style={s.kindGlyph}>{glyphFor[k]}</Text>
-              <Text style={s.kindLabel}>{meta.label}</Text>
-              <Text style={[s.kindCount, { color: meta.color }]}>{n}</Text>
-            </TouchableOpacity>
+              <Text style={[s.kindChipText, on && s.kindChipTextOn]}>
+                {SPORT_META[k].label} · {n}
+              </Text>
+            </Pressable>
           );
         })}
       </View>
 
-      {/* Bestleistungen */}
-      <Section title="Bestleistungen & Zahlen">
-        <Card style={s.statRow}>
-          <Stat
-            value={pb5k ? fmtDuration(pb5k) : "—"}
-            label="5 km PB"
-            color={SPORT_META.run.color}
-          />
-          <View style={s.div} />
-          <Stat
-            value={`${Math.round(totalKm)} km`}
-            label="Laufen gesamt"
-            color={SPORT_META.run.color}
-          />
-          <View style={s.div} />
-          <Stat
-            value={`${Math.round(rowKm)} km`}
-            label="Rudern gesamt"
-            color={SPORT_META.rowing.color}
-          />
-        </Card>
-      </Section>
+      <View style={s.statGrid}>
+        <StatCell
+          label="5 km"
+          value={pb5k ? fmtDuration(pb5k) : "—"}
+          sub="Bestzeit"
+        />
+        <StatCell
+          label="Laufen"
+          value={`${Math.round(totalKm)}`}
+          sub="km gesamt"
+        />
+        <StatCell
+          label="Rudern"
+          value={`${Math.round(rowKm)}`}
+          sub="km gesamt"
+        />
+      </View>
 
-      {/* Historie */}
-      <Section title="Historie">
+      <View>
+        <Text style={s.h2}>Historie</Text>
         {list.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon="ðŸ‹ï¸"
-              title="Noch keine Einheiten"
-              subtitle="Trage dein erstes Training ein."
-            />
-          </Card>
+          <Text style={s.empty}>Trage dein erstes Training ein.</Text>
         ) : (
           list.slice(0, 30).map((t) => <TrainingRow key={t.id} t={t} />)
         )}
-      </Section>
+      </View>
 
       <TrainingForm visible={formOpen} onClose={() => setFormOpen(false)} />
     </ScrollView>
   );
 }
 
+function StatCell({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+}) {
+  return (
+    <View style={s.statCell}>
+      <Text style={s.statLabel}>{label}</Text>
+      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statSub}>{sub}</Text>
+    </View>
+  );
+}
+
 function TrainingRow({ t }: { t: TrainingSession }) {
   const meta = SPORT_META[t.kind];
   return (
-    <Card style={s.rowCard}>
-      <Pressable
-        style={{
-          flex: 1,
-          flexDirection: "row",
-          gap: spacing(3),
-          alignItems: "center",
-        }}
-        onLongPress={() => deleteTraining(t.id)}
-      >
-        <Text style={s.rowGlyph}>{glyphFor[t.kind]}</Text>
-        <View style={{ flex: 1 }}>
-          <Text style={s.rowTitle}>
-            {meta.label} Â· {fmtShort(new Date(t.date))}
-          </Text>
-          <Text style={s.dim}>
-            {t.duration} Min.
-            {t.distance ? ` Â· ${t.distance} km` : ""}
-            {t.rpe ? ` Â· RPE ${t.rpe}` : ""}
-            {t.metrics?.["5km"]
-              ? ` Â· 5 km: ${fmtDuration(t.metrics["5km"])}`
-              : ""}
-            {t.sets?.length ? ` Â· ${t.sets.length} Sätze` : ""}
-          </Text>
-          {t.notes ? <Text style={s.notes}>{t.notes}</Text> : null}
-        </View>
-      </Pressable>
-    </Card>
+    <Pressable style={s.row} onLongPress={() => deleteTraining(t.id)}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowTitle}>
+          {meta.label} · {fmtShort(new Date(t.date))}
+        </Text>
+        <Text style={s.rowSub}>
+          {t.duration} Min.
+          {t.distance ? ` · ${t.distance} km` : ""}
+          {t.rpe ? ` · RPE ${t.rpe}` : ""}
+          {t.metrics?.["5km"]
+            ? ` · 5 km: ${fmtDuration(t.metrics["5km"])}`
+            : ""}
+          {t.sets?.length ? ` · ${t.sets.length} Sätze` : ""}
+        </Text>
+        {t.notes ? <Text style={s.notes}>{t.notes}</Text> : null}
+      </View>
+      <Text style={s.rowNumber}>
+        {t.distance ? `${t.distance}` : `${t.duration}`}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -199,37 +208,24 @@ function TrainingForm({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <Pressable style={s.modalBackdrop} onPress={onClose}>
-        <Pressable style={s.modalSheet} onPress={() => {}}>
-          <Text style={s.modalTitle}>Neue Trainingseinheit</Text>
-          <View style={s.catWrap}>
-            {KINDS.map((k) => (
-              <TouchableOpacity
-                key={k}
-                onPress={() => setKind(k)}
-                style={[
-                  s.catChip,
-                  {
-                    borderColor:
-                      kind === k ? SPORT_META[k].color : colors.border,
-                    backgroundColor:
-                      kind === k
-                        ? `${SPORT_META[k].color}22`
-                        : colors.surfaceAlt,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: kind === k ? SPORT_META[k].color : colors.textDim,
-                    fontSize: 11,
-                    fontWeight: "700",
-                  }}
+      <Pressable style={s.backdrop} onPress={onClose}>
+        <Pressable style={s.sheet} onPress={() => {}}>
+          <Text style={s.sheetTitle}>Neue Trainingseinheit</Text>
+          <View style={s.kindRow}>
+            {KINDS.map((k) => {
+              const on = kind === k;
+              return (
+                <Pressable
+                  key={k}
+                  onPress={() => setKind(k)}
+                  style={[s.kindChip, on && s.kindChipOn]}
                 >
-                  {glyphFor[k]} {SPORT_META[k].label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text style={[s.kindChipText, on && s.kindChipTextOn]}>
+                    {SPORT_META[k].label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
           <View style={s.row2}>
             <TextInput
@@ -286,91 +282,122 @@ function TrainingForm({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: {
-    paddingHorizontal: spacing(5),
-    paddingBottom: spacing(12),
-    gap: spacing(5),
+    paddingHorizontal: space.xl,
+    paddingBottom: space.xxxl,
+    gap: space.xxl,
   },
   head: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  title: { ...typography.display, color: colors.text },
-  addButton: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(2),
-    borderWidth: 1,
-    borderColor: `${colors.accent}55`,
+  kicker: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
+  h1: {
+    fontSize: 28,
+    fontFamily: fonts.bold,
+    color: colors.text,
+    marginTop: 4,
   },
-  addText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
-  kindGrid: { flexDirection: "row", gap: spacing(2) },
-  kindTile: {
-    flex: 1,
-    backgroundColor: colors.surface,
+  addButton: {
     borderRadius: radius.md,
     borderWidth: 1,
-    padding: spacing(3),
-    alignItems: "center",
-    gap: 2,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
-  kindGlyph: { fontSize: 22 },
-  kindLabel: {
+  addText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 13 },
+  heroKicker: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
+  heroNumber: {
+    fontFamily: fonts.num,
+    fontSize: 88,
+    lineHeight: 92,
+    color: colors.text,
+  },
+  heroUnit: { fontSize: 13, fontFamily: fonts.regular, color: colors.textDim },
+  kindRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  kindChip: {
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  kindChipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  kindChipText: {
+    fontSize: 12,
+    fontFamily: fonts.semibold,
     color: colors.textDim,
-    fontSize: 10,
-    fontWeight: "600",
-    textAlign: "center",
   },
-  kindCount: { fontSize: 16, fontWeight: "800" },
-  statRow: {
+  kindChipTextOn: { color: colors.onAccent },
+  statGrid: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: space.lg,
+  },
+  statCell: { flex: 1 },
+  statLabel: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  statValue: {
+    fontFamily: fonts.num,
+    fontSize: 32,
+    lineHeight: 36,
+    color: colors.text,
+  },
+  statSub: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  h2: {
+    fontSize: 16,
+    fontFamily: fonts.semibold,
+    color: colors.text,
+    marginBottom: space.sm,
+  },
+  empty: { fontSize: 14, fontFamily: fonts.regular, color: colors.textDim },
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: spacing(4),
+    gap: space.md,
+    minHeight: 56,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingVertical: space.sm,
   },
-  div: { width: 1, height: 34, backgroundColor: colors.borderStrong },
-  rowCard: { paddingVertical: spacing(3), marginBottom: spacing(2) },
-  rowGlyph: { fontSize: 22 },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  notes: {
-    color: colors.textFaint,
+  rowTitle: { fontSize: 14, fontFamily: fonts.semibold, color: colors.text },
+  rowSub: {
     fontSize: 12,
+    fontFamily: fonts.regular,
+    color: colors.textDim,
+    marginTop: 2,
+  },
+  notes: {
+    fontSize: 12,
+    fontFamily: fonts.regular,
+    color: colors.textFaint,
     marginTop: 2,
     fontStyle: "italic",
   },
-  dim: { color: colors.textDim, fontSize: 13 },
-  modalBackdrop: {
+  rowNumber: { fontFamily: fonts.numSemi, fontSize: 22, color: colors.text },
+  backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(16,18,22,0.45)",
     justifyContent: "flex-end",
   },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    padding: spacing(6),
-    paddingBottom: spacing(10),
-    gap: spacing(3),
-    borderWidth: 1,
-    borderColor: colors.border,
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    padding: space.xl,
+    paddingBottom: space.xxxl,
+    gap: space.md,
   },
-  modalTitle: { ...typography.title, color: colors.text },
+  sheetTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.text },
   input: {
-    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radius.md,
     color: colors.text,
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(3),
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
     fontSize: 15,
+    fontFamily: fonts.regular,
   },
-  catWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing(1.5) },
-  catChip: {
-    borderRadius: radius.full,
-    borderWidth: 1,
-    paddingHorizontal: spacing(2.5),
-    paddingVertical: spacing(1.5),
-  },
-  row2: { flexDirection: "row", gap: spacing(2) },
+  row2: { flexDirection: "row", gap: space.sm },
 });

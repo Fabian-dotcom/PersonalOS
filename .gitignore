@@ -51,6 +51,7 @@ reference/AthletOS/*
 !reference/AthletOS/eas.json
 !reference/AthletOS/tsconfig.json
 !reference/AthletOS/.npmrc
+!reference/AthletOS/.easignore
 
 # Junctions (Windows-spezifisch, werden nicht versioniert)
 apps/mobile
@@ -60,6 +61,9 @@ apps/mobile
 .idea/
 .DS_Store
 Thumbs.db
+
+# Design-Referenz (nur lokal, nicht Teil der App)
+PersonalOS Design-png/
 
 # Build-Artefakte
 dist/

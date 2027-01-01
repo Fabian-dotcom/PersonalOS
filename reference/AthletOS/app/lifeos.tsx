@@ -196,7 +196,7 @@ export default function LifeOSCheckin() {
       <View style={s.card}>
         <Eyebrow>Datum</Eyebrow>
         <Text style={s.dateLine}>{date}</Text>
-        <Button label="🎙 Spracheingabe – Tag erzählen" variant="ghost" onPress={() => setVoiceOpen(true)} />
+        <Button label="Spracheingabe – Tag erzählen" variant="ghost" onPress={() => setVoiceOpen(true)} />
       </View>
 
       {sections.map((sec) => (
@@ -306,7 +306,7 @@ export default function LifeOSCheckin() {
                 {voiceParsed.map((p: any, i: number) => (
                   <Pressable key={i} style={s.voiceRow} onPress={() => setVoiceChecked((c) => ({ ...c, [i]: !c[i] }))}>
                     <Text style={[s.voiceCheck, voiceChecked[i] && { color: colors.success }]}>
-                      {voiceChecked[i] !== false ? "☑" : "☐"}
+                      {voiceChecked[i] !== false ? "✓" : "○"}
                     </Text>
                     <Text style={s.voiceLabel}>
                       {p.metric}: {String(p.value)} {p.unit}
@@ -351,7 +351,7 @@ const s = StyleSheet.create({
   dim: { color: colors.textDim, fontSize: 13 },
   error: { color: colors.danger, fontSize: 13 },
   saved: { color: colors.success, fontSize: 13, textAlign: "center" },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(16,18,22,0.45)", justifyContent: "flex-end" },
   modalSheet: {
     backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
     padding: spacing(6), paddingBottom: spacing(10), gap: spacing(3), borderWidth: 1, borderColor: colors.border,

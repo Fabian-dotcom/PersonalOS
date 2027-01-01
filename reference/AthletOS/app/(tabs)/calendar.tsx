@@ -1,6 +1,6 @@
 ﻿import React, { useMemo, useState } from "react";
 import {
-  ScrollView, StyleSheet, Text, View, Modal, Pressable, TextInput, Switch, TouchableOpacity,
+  Alert, ScrollView, StyleSheet, Text, View, Modal, Pressable, TextInput, Switch, TouchableOpacity,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius, typography } from "../../src/theme";
@@ -10,6 +10,7 @@ import { dayOccurrences } from "../../src/lib/repeats";
 import { addEvent, addTask, deleteEvent, toggleTask, updateEvent, useDB } from '@personalos/core';
 import { iso, parseISO, fmtTime, WDL, addDays, timeOn, fromISODatetime, toISODatetime } from "../../src/lib/date";
 import { CATEGORIES, CategoryKey, Priority, AppEvent } from "../../src/lib/types";
+import { syncWithDeviceCalendar } from "../../src/lib/calendarSync";
 
 type Mode = "day" | "week";
 
@@ -19,6 +20,7 @@ export default function CalendarScreen() {
   const [anchor, setAnchor] = useState(() => { const d = new Date(); d.setHours(0,0,0,0); return d; });
   const [mode, setMode] = useState<Mode>("day");
   const [formOpen, setFormOpen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   const weekStart = useMemo(() => addDays(anchor, -((anchor.getDay() + 6) % 7)), [anchor]);
   const days = useMemo(() => Array.from({ length: mode === "day" ? 1 : 7 }, (_, i) => addDays(mode === "day" ? anchor : weekStart, i)), [anchor, weekStart, mode]);
@@ -36,9 +38,18 @@ export default function CalendarScreen() {
       <View style={s.head}>
         <Text style={s.title}>Kalender</Text>
         <TouchableOpacity onPress={() => setFormOpen(true)} style={s.addButton}>
-          <Text style={s.addText}>ï¼‹ Termin</Text>
+          <Text style={s.addText}>＋ Termin</Text>
         </TouchableOpacity>
       </View>
+      <TouchableOpacity disabled={syncing} onPress={async () => {
+        setSyncing(true);
+        try {
+          const result = await syncWithDeviceCalendar(db, addEvent, updateEvent);
+          Alert.alert("Kalender abgeglichen", `${result.imported} übernommen, ${result.exported} übertragen, ${result.updated} aktualisiert. Ziel: ${result.calendar}.`);
+        } catch (error) {
+          Alert.alert("Kalenderabgleich nicht möglich", error instanceof Error ? error.message : "Bitte versuche es erneut.");
+        } finally { setSyncing(false); }
+      }} style={s.syncButton}><Text style={s.syncText}>{syncing ? "Wird abgeglichen …" : "↔ Mit Gerätekalender abgleichen"}</Text></TouchableOpacity>
 
       {/* Navigation */}
       <View style={s.navRow}>
@@ -48,7 +59,7 @@ export default function CalendarScreen() {
         <Text style={s.navLabel}>
           {mode === "day"
             ? `${WDL[anchor.getDay()]}, ${anchor.getDate()}. ${anchor.getMonth() + 1}.`
-            : `KW Â· ${weekStart.getDate()}. – ${addDays(weekStart, 6).getDate()}.`}
+            : `KW · ${weekStart.getDate()}. – ${addDays(weekStart, 6).getDate()}.`}
         </Text>
         <View style={s.modeSwitch}>
           {(["day", "week"] as Mode[]).map(m => (
@@ -109,14 +120,14 @@ function EventRow({ event: e }: { event: AppEvent }) {
           <View style={{ flex: 1 }}>
             <Text style={[s.evTitle, e.done && s.evDone]}>{e.title}</Text>
             <Text style={s.dim}>
-              {fmtTime(fromISODatetime(e.start))}–{fmtTime(fromISODatetime(e.end))} Â· {c.label}
-              {e.location ? ` Â· ${e.location}` : ""}
+              {fmtTime(fromISODatetime(e.start))}–{fmtTime(fromISODatetime(e.end))} · {c.label}
+              {e.location ? ` · ${e.location}` : ""}
             </Text>
           </View>
           <View style={s.evFlags}>
             <Pill label={e.flexible ? "flexibel" : "fest"} color={e.flexible ? colors.success : colors.school} dim={!e.flexible} />
             <TouchableOpacity onPress={() => updateEvent(e.id, { done: !e.done })} style={s.checkBtn}>
-              <Text style={{ color: e.done ? colors.success : colors.textFaint, fontSize: 16 }}>{e.done ? "âœ“" : "â—‹"}</Text>
+              <Text style={{ color: e.done ? colors.success : colors.textFaint, fontSize: 16 }}>{e.done ? "✓" : "○"}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -192,6 +203,8 @@ const s = StyleSheet.create({
   title: { ...typography.display, color: colors.text },
   addButton: { backgroundColor: colors.accentSoft, borderRadius: radius.full, paddingHorizontal: spacing(3.5), paddingVertical: spacing(2), borderWidth: 1, borderColor: `${colors.accent}55` },
   addText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
+  syncButton: { alignSelf: "flex-start", borderBottomWidth: 1, borderColor: colors.borderStrong, paddingVertical: spacing(2) },
+  syncText: { color: colors.textDim, fontSize: 13, fontWeight: "600" },
   navRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   navArrow: { color: colors.textDim, fontSize: 26, paddingHorizontal: spacing(2) },
   navLabel: { color: colors.text, fontWeight: "700", fontSize: 15, flex: 1, textAlign: "center" },
@@ -215,7 +228,7 @@ const s = StyleSheet.create({
   evFlags: { alignItems: "flex-end", gap: spacing(1) },
   checkBtn: { padding: 2 },
   dim: { color: colors.textDim, fontSize: 13 },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(16,18,22,0.45)", justifyContent: "flex-end" },
   modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing(6), paddingBottom: spacing(10), gap: spacing(3), borderWidth: 1, borderColor: colors.border },
   modalTitle: { ...typography.title, color: colors.text },
   input: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, color: colors.text, paddingHorizontal: spacing(3.5), paddingVertical: spacing(3), fontSize: 15 },

@@ -1,309 +1,293 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  ScrollView, StyleSheet, Text, View, Modal, Pressable,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, radius, typography } from "../../src/theme";
-import { Button, Pill } from "../../src/components/ui";
-import { StatTile, NextCard, Banner, BlockRow, ScoreBar, Eyebrow } from "../../src/components/saniStyle";
-import { glyphFor } from "../../src/components/icons";
-import { updateEvent, upsertRecovery, useDB } from '@personalos/core';
-import { useEntries, useSyncStatus, pushEntry } from "../../modules/core/api";
-import {
-  greeting, fmtDate, fmtTime, WD, iso, fromISODatetime, addDays, WDL, MONTHS,
-} from "../../src/lib/date";
-import { CATEGORIES, AppEvent } from "../../src/lib/types";
-import { proposeReschedule, loadWarning } from "../../src/lib/scheduler";
-import { computeRecovery } from "../../src/lib/recovery";
-import { dayOccurrences } from "../../src/lib/repeats";
-import { buildBlock, blockSummary } from "../../src/lib/mobility";
-import { sleepCoachAdvice } from "../../src/lib/sleepCoach";
+import * as Haptics from "expo-haptics";
+import { colors, fonts, radius, space } from "../../src/theme";
+import { BigNumber } from "../../src/components/ui";
+import { addTraining, useDB } from "@personalos/core";
+import { useEntries, pushEntry } from "../../modules/core/api";
+import { iso, WDL, MONTHS, addDays, startOfWeek } from "../../src/lib/date";
 
-export default function Dashboard() {
+type Quick = "training" | "water" | "learning" | "money" | null;
+
+function dayTotals(entries: any[], date: string) {
+  const pick = (metric: string) =>
+    entries
+      .filter((e) => e.date === date && e.metric === metric)
+      .reduce((sum, e) => sum + (Number(e.value) || 0), 0);
+  return {
+    sleep: pick("sleep_duration"),
+    mood: pick("mood"),
+    water: pick("water_ml"),
+    learning: pick("study_minutes"),
+  };
+}
+
+export default function TrackScreen() {
   const db = useDB();
-  const entries = useEntries();          // PersonalOS-entries (Server + Offline-Cache)
-  const sync = useSyncStatus();
+  const entries = useEntries();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const now = new Date();
-  const today = iso(now);
+  const [quick, setQuick] = useState<Quick>(null);
 
-  const [rescheduleOpen, setRescheduleOpen] = useState(false);
-  const [proposals, setProposals] = useState<{ event: AppEvent; newStart: string; newEnd: string; reason: string }[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
+  const today = iso(new Date());
+  const yesterday = iso(addDays(new Date(), -1));
+  const t = dayTotals(entries, today);
+  const y = dayTotals(entries, yesterday);
 
-  const todayEvents = useMemo(
-    () => dayOccurrences(new Date(), db.events, db.subjects)
-      .filter(e => !e.id.includes("@") || iso(fromISODatetime(e.start)) === today)
-      .sort((a, b) => fromISODatetime(a.start).getTime() - fromISODatetime(b.start).getTime()),
-    [db.events, db.subjects, today],
-  );
+  const weekStart = useMemo(() => startOfWeek(new Date()), []);
+  const weekTrainings = db.trainings.filter((x) => x.date >= iso(weekStart)).length;
+  const openTasks = db.tasks.filter((x) => !x.done).length;
 
-  const nextEvent = todayEvents.find(e => !e.done && fromISODatetime(e.start) >= now);
-  const openTasks = db.tasks.filter(t => !t.done);
-
-  const weekStart = useMemo(() => addDays(now, -((now.getDay() + 6) % 7)), [now]);
-  const weekTrainings = useMemo(
-    () => db.trainings.filter(t => t.date >= iso(weekStart)),
-    [db.trainings],
-  );
-  const loadWarn = useMemo(() => loadWarning(db.trainings), [db.trainings]);
-
-  const dayItems = todayEvents.length + db.tasks.filter(t => t.due === today).length + entries.length;
-  const doneItems = todayEvents.filter(e => e.done).length
-    + db.tasks.filter(t => t.due === today && t.done).length
-    + entries.filter(e => e.value).length;
-  const progress = dayItems === 0 ? 0 : doneItems / dayItems;
-
-  // Recovery Center
-  const recoveryToday = db.recovery?.find(r => r.date === today);
-  const recovery = useMemo(
-    () => computeRecovery(recoveryToday, db.trainings),
-    [recoveryToday, db.trainings],
-  );
-
-  function openReschedule() {
-    const flexible = todayEvents.filter(e => e.flexible && !e.done);
-    if (flexible.length === 0) setProposals([]);
-    else setProposals(proposeReschedule(flexible[0], {
-      events: db.events,
-      subjects: db.subjects,
-      bedTime: db.settings.bedTime,
-      wakeTime: db.settings.wakeTime,
-    }));
-    setRescheduleOpen(true);
-  }
-
-  function applyProposal(i: number) {
-    const p = proposals[i];
-    if (!p) return;
-    updateEvent(p.event.id, { start: p.newStart, end: p.newEnd });
-    setRescheduleOpen(false);
-  }
-
-  // Relativer Tag für NextCard (wie "Heute"/"Morgen"/"In X Tagen" im Sani-Planer)
-  const relLabel = nextEvent
-    ? (() => {
-        const d = fromISODatetime(nextEvent.start);
-        const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5);
-        return diff === 0 ? "Heute" : diff === 1 ? "Morgen" : `In ${diff} Tagen`;
-      })()
-    : null;
+  const sleepLabel = t.sleep > 0 ? formatHours(t.sleep) : "—";
+  const sleepDiff = t.sleep > 0 && y.sleep > 0 ? t.sleep - y.sleep : null;
 
   return (
-    <ScrollView
-      style={s.root}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + spacing(4) }]}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header wie renderHeader(): Begrüßung + heutige Zeile */}
-      <View style={s.header}>
+    <View style={s.root}>
+      <ScrollView
+        contentContainerStyle={[s.content, { paddingTop: insets.top + space.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View>
-          <Text style={s.hello}>{greeting(now)},</Text>
-          <Text style={s.name}>{db.settings.name || "Athlet"}</Text>
+          <Text style={s.date}>
+            {WDL[new Date().getDay()]}, {new Date().getDate()}. {MONTHS[new Date().getMonth()]}
+          </Text>
+          <Text style={s.h1}>Tracken</Text>
         </View>
-        <Text style={s.todayLine}>{WDL[now.getDay()]}, {now.getDate()}. {MONTHS[now.getMonth()]} Â· KW {Math.ceil(((+weekStart - +new Date(now.getFullYear(), 0, 1)) / 864e5 + 1) / 7)}</Text>
-      </View>
 
-      {/* Alarm-/Warnbanner wie renderPanicBanner() */}
-      {loadWarn ? (
-        <Banner tone="warn" title="Belastungs-Warnung" text={loadWarn} />
-      ) : recovery.level === "kritisch" ? (
-        <Banner tone="danger" title="Erholung berücksichtigen" text={recovery.advice} actionLabel="Eintragen" onAction={() => router.push("/recovery")} />
-      ) : null}
+        <Pressable
+          style={s.cta}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            router.push("/checkin");
+          }}
+        >
+          <Text style={s.ctaTitle}>Check-in starten</Text>
+          <Text style={s.ctaSub}>Schlaf, Stimmung, Energie · 30 Sekunden</Text>
+        </Pressable>
 
-      {/* 4er-Stat-Grid wie renderStats() */}
-      <View style={s.statGrid}>
-        <StatTile glyph="ðŸ”¥" color={colors.accent} label="Training diese Woche" value={`${weekTrainings.length}`} suffix={`/${db.settings.weeklyTrainingGoal}`} />
-        <StatTile glyph="âœ…" color={colors.school} label="Offene Aufgaben" value={openTasks.length} />
-        <StatTile glyph="ðŸ˜´" color={colors.sleep} label="Schlafziel" value={db.settings.sleepGoalHours} suffix=" h" />
-        <StatTile glyph="âš¡" color={colors.sprint} label="Heute erledigt" value={`${doneItems}/${dayItems}`} />
-      </View>
+        <View style={s.quickRow}>
+          {(
+            [
+              ["training", "+ Training"],
+       ["water", "+ Wasser"],
+       ["learning", "+ Lernen"],
+              ["money", "+ Geld"],
+            ] as [Exclude<Quick, null>, string][]
+          ).map(([key, label]) => (
+            <Pressable key={key} style={s.quickBtn} onPress={() => setQuick(key)}>
+              <Text style={s.quickText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
 
-      {/* PersonalOS-Sync-Status (offline-first, Konflikte protokolliert) */}
-      {(!sync.online || sync.pending > 0) ? (
-        <Banner
-          tone={sync.online ? "warn" : "danger"}
-          title={sync.online ? "Synchronisierung ausstehend" : "Offline-Modus"}
-          text={sync.online
-            ? `${sync.pending} Änderung(en) werden automatisch übertragen.`
-            : "Änderungen werden lokal gespeichert und automatisch synchronisiert, sobald der Server erreichbar ist."}
-        />
-      ) : null}
+        <Pressable onPress={() => router.push("/today")}>
+          <Text style={s.h2}>Heute gespeichert</Text>
+        </Pressable>
 
-      {/* Hero: Mein nächster Termin (wie renderNext()) */}
-      <NextCard
-        eyebrow="Mein nächster Termin"
-        dateLine={nextEvent
-          ? `${WDL[fromISODatetime(nextEvent.start).getDay()]}, ${fromISODatetime(nextEvent.start).getDate()}. ${MONTHS[fromISODatetime(nextEvent.start).getMonth()].slice(0, 3)}`
-          : "Keine Termine geplant"}
-        pill={relLabel ?? "Frei"}
-        accentColor={colors.accent}
-        meta={nextEvent
-          ? [`${fmtTime(fromISODatetime(nextEvent.start))} – ${fmtTime(fromISODatetime(nextEvent.end))}`,
-             `${glyphFor[nextEvent.category] ?? "ðŸ“Œ"} ${CATEGORIES[nextEvent.category].label}`,
-             nextEvent.location ?? ""].filter(Boolean)
-          : ["Trage Termine im Kalender ein oder plane ein Training."]}
-        onPress={() => router.push("/calendar")}
-      />
+        <View style={s.grid}>
+          <Pressable style={[s.tile, s.tileWide]} onPress={() => router.push("/today")}>
+            <Text style={s.tileLabel}>Schlaf</Text>
+            <BigNumber>{sleepLabel}</BigNumber>
+            <Text style={s.tileSub}>{diffText(sleepDiff)}</Text>
+          </Pressable>
 
-      {/* Tagesfortschritt + Tag neu planen */}
-      <View style={s.progressCard}>
-        <Eyebrow>Tagesfortschritt</Eyebrow>
-        <Text style={s.progressValue}>{Math.round(progress * 100)} %</Text>
-        <Text style={s.progressSub}>{doneItems} von {dayItems} erledigt</Text>
-        <ScoreBar value={progress * 100} color={colors.accent} />
-        <Button label="âŸ³  Tag neu planen" onPress={openReschedule} />
-      </View>
+          <Pressable style={s.tile} onPress={() => router.push("/today")}>
+            <Text style={s.tileLabel}>Stimmung</Text>
+            <BigNumber>{t.mood > 0 ? `${t.mood}/5` : "—"}</BigNumber>
+            <Text style={s.tileSub}>{y.mood > 0 ? `gestern ${y.mood}` : "noch nichts"}</Text>
+          </Pressable>
 
-      {/* Recovery-Kachel */}
-      <NextCard
-        eyebrow="Recovery Center"
-        dateLine={`Erholung: ${recovery.score}/100`}
-        pill={recovery.level === "gut" ? "Bereit" : recovery.level === "ok" ? "Moderat" : "Schonen"}
-        accentColor={recovery.level === "gut" ? colors.success : recovery.level === "ok" ? colors.warning : colors.danger}
-        meta={[recovery.advice]}
-        onPress={() => router.push("/recovery")}
-      />
+          <Pressable style={s.tile} onPress={() => router.push("/today")}>
+            <Text style={s.tileLabel}>Wasser</Text>
+            <BigNumber>{t.water > 0 ? formatWater(t.water) : "—"}</BigNumber>
+            <Text style={s.tileSub}>Ziel 2,5 l</Text>
+          </Pressable>
 
-      {/* Mobilitäts-Block für den nächsten Termin */}
-      {nextEvent ? (() => {
-        const block = buildBlock(nextEvent, {
-          travelThereMin: db.settings.travelThereMin ?? 35,
-          changeMin: db.settings.changeMin ?? 10,
-          showerMin: db.settings.showerMin ?? 15,
-          travelBackMin: db.settings.travelBackMin ?? 35,
-        });
-        return (
-          <NextCard
-            eyebrow="Mobilität – ganzer Block"
-            dateLine={blockSummary(block)}
-            pill={`${block.totalMin} Min.`}
-            accentColor={colors.rowing}
-            meta={[`Abfahrt ${fmtTime(block.departure)} · zurück ${fmtTime(block.backHome)}`]}
-          />
-        );
-      })() : null}
+          <Pressable style={s.tile} onPress={() => router.push("/training")}>
+            <Text style={s.tileLabel}>Training</Text>
+            <BigNumber>{weekTrainings}</BigNumber>
+            <Text style={s.tileSub}>diese Woche</Text>
+          </Pressable>
 
-      {/* Schlaf-Rhythmus-Coach */}
-      {(() => {
-        const adv = sleepCoachAdvice(db, db.settings.goalBedTime ?? db.settings.bedTime);
-        if (!adv.nextStep && adv.minutesToGoal === 0) return null;
-        return (
-          <NextCard
-            eyebrow="Schlaf-Rhythmus-Coach"
-            dateLine={adv.nextStep ? `Nächster Schritt: ${adv.nextStep}` : `Erst stabilisieren (${adv.adherenceLast7.onTime}/${adv.adherenceLast7.total})`}
-            pill={adv.nextStep ? "Schritt möglich" : "Warten"}
-            accentColor={colors.sleep}
-            meta={[adv.reason]}
-          />
-        );
-      })()}
+          <Pressable style={s.tile} onPress={() => router.push("/profile")}>
+            <Text style={s.tileLabel}>Aufgaben</Text>
+            <BigNumber>{openTasks}</BigNumber>
+            <Text style={s.tileSub}>offen</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
 
-      {/* Tagesübersicht als BlockRows (.blk) */}
-      <View style={s.sectionHead}>
-        <Eyebrow>Heute</Eyebrow>
-        <Text style={s.link} onPress={() => router.push("/calendar")}>Kalender →</Text>
-      </View>
-      {todayEvents.length === 0 ? (
-        <Text style={s.dim}>Keine Termine eingetragen.</Text>
-      ) : (
-        todayEvents.map(e => {
-          const c = CATEGORIES[e.category];
-          return (
-            <BlockRow
-              key={e.id}
-              glyph={glyphFor[e.category] ?? "ðŸ“Œ"}
-              color={c.color}
-              title={e.title}
-              subtitle={`${fmtTime(fromISODatetime(e.start))} Â· ${c.label}`}
-              right={e.flexible ? <Pill label="flex." color={colors.success} /> : <Pill label="fest" color={c.color} dim />}
-            />
-          );
-        })
-      )}
+      <QuickSheet quick={quick} onClose={() => setQuick(null)} />
+    </View>
+  );
+}
 
-      {/* Aufgaben */}
-      <View style={s.sectionHead}>
-        <Eyebrow>Anstehende Aufgaben</Eyebrow>
-        <Text style={s.link} onPress={() => router.push("/profile")}>Alle →</Text>
-      </View>
-      {openTasks.length === 0 ? (
-        <Text style={s.dim}>Alles abgehakt. ðŸ’ª</Text>
-      ) : (
-        openTasks.slice(0, 4).map(t => (
-          <BlockRow
-            key={t.id}
-            glyph={glyphFor.tasks}
-            color={colors.school}
-            title={t.title}
-            subtitle={t.due ? `bis ${fmtDate(new Date(t.due))}` : CATEGORIES[t.category].label}
-          />
-        ))
-      )}
+function QuickSheet({ quick, onClose }: { quick: Quick; onClose: () => void }) {
+  const [value, setValue] = useState("");
+  const [minutes, setMinutes] = useState("30");
+  const [note, setNote] = useState("");
 
-      {/* Umplanungs-Modal */}
-      <Modal visible={rescheduleOpen} transparent animationType="slide">
-        <Pressable style={s.modalBackdrop} onPress={() => setRescheduleOpen(false)}>
-          <Pressable style={s.modalSheet} onPress={() => {}}>
-            <Text style={s.modalTitle}>Tag neu planen</Text>
-            {proposals.length === 0 ? (
-              <Text style={s.dim}>Keine flexiblen Termine zum Verschieben gefunden.</Text>
-            ) : (
-              <>
-                <Text style={s.modalSub}>
-                  Vorschläge für „{proposals[0]?.event.title}“ – feste Termine bleiben unberührt.
-                </Text>
-                {proposals.map((p, i) => (
-                  <Pressable key={i} style={[s.option, selected === i && s.optionActive]} onPress={() => setSelected(i)}>
-                    <Text style={s.optionMain}>{fmtTime(fromISODatetime(p.newStart))} – {fmtTime(fromISODatetime(p.newEnd))}</Text>
-                    <Text style={s.dim}>{p.reason}</Text>
-                  </Pressable>
-                ))}
-                <Button label="Übernehmen" onPress={() => applyProposal(selected ?? 0)} />
-                <Button label="Abbrechen" variant="ghost" onPress={() => setRescheduleOpen(false)} style={{ marginTop: spacing(2) }} />
-              </>
-            )}
+  if (!quick) return null;
+  const title =
+    quick === "training"
+      ? "Training"
+      : quick === "water"
+        ? "Wasser"
+        : quick === "learning"
+          ? "Lernen"
+          : "Geld";
+
+  async function save() {
+    const date = iso(new Date());
+    const n = Number(value.replace(",", "."));
+    try {
+      if (quick === "training") {
+        addTraining({ kind: "run", date, duration: Number(minutes) || 30 });
+        await pushEntry({ id: `${date}:workout_minutes`, category: "fitness", metric: "workout_minutes", value: Number(minutes) || 30, unit: "min", date, source: "manual" });
+      } else if (quick === "water") {
+        if (!n) return;
+        await pushEntry({ id: `${date}:water_ml`, category: "nutrition", metric: "water_ml", value: n, unit: "ml", date, source: "manual" });
+      } else if (quick === "learning") {
+        if (!n) return;
+        await pushEntry({ id: `${date}:study_minutes`, category: "school", metric: "study_minutes", value: n, unit: "min", date, source: "manual" });
+      } else {
+        if (!n) return;
+        await pushEntry({ id: `${date}:expense:${Date.now()}`, category: "finance", metric: "expense", value: n, unit: "eur", date, source: "manual", note: note.trim() || undefined });
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setValue("");
+      setNote("");
+      onClose();
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+  }
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose}>
+        <Pressable style={[s.sheet, { paddingBottom: space.xxxl }]} onPress={() => {}}>
+          <Text style={s.sheetTitle}>{title} erfassen</Text>
+          {quick === "training" ? (
+            <>
+       <Text style={s.fieldLabel}>Dauer in Minuten</Text>
+              <TextInput value={minutes} onChangeText={setMinutes} keyboardType="number-pad" style={s.input} placeholder="30" placeholderTextColor={colors.textFaint} />
+            </>
+          ) : (
+            <>
+              <Text style={s.fieldLabel}>{quick === "water" ? "Milliliter" : quick === "learning" ? "Minuten" : "Betrag in Euro"}</Text>
+              <TextInput value={value} onChangeText={setValue} keyboardType="decimal-pad" style={s.input} placeholder={quick === "water" ? "250" : quick === "learning" ? "45" : "12,50"} placeholderTextColor={colors.textFaint} />
+              {quick === "money" ? (
+         <>
+           <Text style={s.fieldLabel}>Notiz (optional)</Text>
+           <TextInput value={note} onChangeText={setNote} style={s.input} placeholder="Wofür?" placeholderTextColor={colors.textFaint} />
+         </>
+              ) : null}
+            </>
+          )}
+          <View style={{ height: space.lg }} />
+          <Pressable style={s.saveBtn} onPress={save}>
+            <Text style={s.saveText}>Speichern</Text>
+          </Pressable>
+          <Pressable onPress={onClose} style={{ paddingVertical: space.md, alignItems: "center" }}>
+            <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Abbrechen</Text>
           </Pressable>
         </Pressable>
-      </Modal>
-    </ScrollView>
+      </Pressable>
+    </Modal>
   );
+}
+
+function formatHours(h: number) {
+  const total = Math.round(h * 60);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function formatWater(ml: number) {
+  return `${(ml / 1000).toFixed(1).replace(".", ",")} l`;
+}
+
+function diffText(diff: number | null) {
+  if (diff === null) return "gestern keine Angabe";
+  const mins = Math.round(diff * 60);
+  if (mins === 0) return "wie gestern";
+  return `${mins > 0 ? "+" : "−"}${formatHours(Math.abs(diff))} zu gestern`;
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing(5), paddingBottom: spacing(12), gap: spacing(4) },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  hello: { color: colors.textDim, fontSize: 16 },
-  name: { ...typography.display, color: colors.text },
-  todayLine: { color: colors.textFaint, fontSize: 12, fontWeight: "600", textAlign: "right" },
-  statGrid: { flexDirection: "row", gap: spacing(2) },
-  progressCard: {
-    backgroundColor: colors.surface,
+  content: { paddingHorizontal: space.xl, paddingBottom: space.xxxl, gap: space.lg },
+  date: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
+  h1: { fontSize: 28, fontFamily: fonts.bold, color: colors.text, marginTop: 4 },
+  cta: {
+    backgroundColor: colors.accent,
     borderRadius: radius.lg,
+    padding: space.xl,
+    gap: 4,
+  },
+  ctaTitle: { color: colors.onAccent, fontSize: 20, fontFamily: fonts.bold },
+  ctaSub: { color: colors.onAccent, fontSize: 13, fontFamily: fonts.regular, opacity: 0.95 },
+  quickRow: { flexDirection: "row", gap: space.sm },
+  quickBtn: {
+    flex: 1,
+    height: 56,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing(5),
-    gap: spacing(2.5),
+    borderColor: colors.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.bg,
   },
-  progressValue: { color: colors.text, fontSize: 40, fontWeight: "800", letterSpacing: -1 },
-  progressSub: { color: colors.textDim, fontSize: 13, marginTop: -spacing(1.5) },
-  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing(1) },
-  link: { color: colors.accent, fontWeight: "600", fontSize: 13 },
-  dim: { color: colors.textDim, fontSize: 13 },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalSheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
-    padding: spacing(6), paddingBottom: spacing(10), gap: spacing(3), borderWidth: 1, borderColor: colors.border,
+  quickText: { fontSize: 12, fontFamily: fonts.semibold, color: colors.text },
+  h2: { fontSize: 16, fontFamily: fonts.semibold, color: colors.text, marginTop: space.sm },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
+  tile: {
+    width: "48%",
+    flexGrow: 1,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: 4,
   },
-  modalTitle: { ...typography.title, color: colors.text },
-  modalSub: { color: colors.textDim, fontSize: 13 },
-  option: {
-    backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: spacing(3.5),
-    borderWidth: 1, borderColor: colors.border, gap: 2,
+  tileWide: { width: "100%", flexGrow: 0, flexBasis: "auto" },
+  tileLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.textDim },
+  tileSub: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  backdrop: { flex: 1, backgroundColor: "rgba(16,18,22,0.45)", justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    padding: space.xl,
+    gap: space.sm,
   },
-  optionActive: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  optionMain: { color: colors.text, fontWeight: "700", fontSize: 15 },
+  sheetTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.text, marginBottom: space.sm },
+  fieldLabel: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim, marginTop: space.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    fontSize: 16,
+    fontFamily: fonts.regular,
+    color: colors.text,
+  },
+  saveBtn: {
+    height: 56,
+    borderRadius: radius.md,
+    backgroundColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveText: { color: colors.onAccent, fontSize: 16, fontFamily: fonts.semibold },
 });

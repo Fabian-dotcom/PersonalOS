@@ -91,7 +91,7 @@ export default function StrengthScreen() {
       <View style={s.head}>
         <Text style={s.title}>Krafttraining</Text>
         <TouchableOpacity onPress={() => setFormOpen(true)} style={s.addBtn}>
-          <Text style={s.addText}>ï¼‹ Plan</Text>
+          <Text style={s.addText}>＋ Plan</Text>
         </TouchableOpacity>
       </View>
 
@@ -109,13 +109,13 @@ export default function StrengthScreen() {
               onPress={() => setOpenPlan(openPlan === p.id ? null : p.id)}
             >
               <BlockRow
-                glyph="ðŸ‹ï¸"
+                glyph="K"
                 color={colors.strength}
                 title={p.title}
-                subtitle={`${p.focus ?? "Allgemein"} Â· ${p.exercises.length} Übungen`}
+                subtitle={`${p.focus ?? "Allgemein"} · ${p.exercises.length} Übungen`}
                 right={
                   <Text style={{ color: colors.textFaint }}>
-                    {openPlan === p.id ? "â–¾" : "â–¸"}
+                    {openPlan === p.id ? "▾" : "▸"}
                   </Text>
                 }
               />
@@ -127,13 +127,13 @@ export default function StrengthScreen() {
                   <View key={e.id} style={s.exRow}>
                     <Text style={s.exName}>{e.name}</Text>
                     <Text style={s.exMeta}>
-                      {e.sets}Ã—{e.reps} Â·{" "}
+                      {e.sets}×{e.reps} ·{" "}
                       {e.targetWeight > 0 ? `${e.targetWeight} kg` : "Körper"}
                     </Text>
                     <TouchableOpacity
                       onPress={() => deletePlanExercise(p.id, e.id)}
                     >
-                      <Text style={{ color: colors.danger }}>âœ•</Text>
+                      <Text style={{ color: colors.danger }}>✕</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -175,7 +175,7 @@ export default function StrengthScreen() {
                     onPress={() => addExercise(p.id)}
                   >
                     <Text style={{ color: colors.accent, fontWeight: "800" }}>
-                      ï¼‹
+                      ＋
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -291,7 +291,7 @@ const s = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(16,18,22,0.45)",
     justifyContent: "flex-end",
   },
   modalSheet: {

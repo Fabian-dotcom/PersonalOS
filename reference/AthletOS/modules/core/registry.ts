@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { storage } from './storage';
 import { API_BASE } from './api';
+import bundledRegistry from '../../src/data/registry.json';
 
 const REGISTRY_KEY = 'personalos.registry.v1';
 
@@ -34,7 +35,7 @@ export interface Registry {
   units: string[];
 }
 
-let registry: Registry | null = null;
+let registry: Registry | null = bundledRegistry as Registry;
 let registryListeners = new Set<() => void>();
 
 async function loadCached(): Promise<Registry | null> {
@@ -46,7 +47,7 @@ async function loadCached(): Promise<Registry | null> {
 
 /** Beim App-Start: gecachte Registry laden, dann vom Server aktualisieren. */
 export async function initRegistry() {
-  registry = await loadCached();
+  registry = (await loadCached()) ?? (bundledRegistry as Registry);
   registryListeners.forEach(l => l());
   try {
     const res = await fetch(`${API_BASE}/registry`);

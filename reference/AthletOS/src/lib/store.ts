@@ -23,6 +23,7 @@ import { SubjectOptions } from './repeats';
 
 let db: AthleteDB = emptyDB();
 let loaded = false;
+let loadPromise: Promise<AthleteDB> | null = null;
 const listeners = new Set<() => void>();
 
 const emit = () => { for (const l of listeners) l(); };
@@ -49,7 +50,8 @@ export function registerPersistence(): () => void {
 
 export async function loadDB(): Promise<AthleteDB> {
   if (loaded) return db;
-  loaded = true;
+  if (loadPromise) return loadPromise;
+  loadPromise = (async () => {
   try {
     const raw = await AsyncStorage.getItem(DB_KEY);
     if (raw) {
@@ -64,8 +66,11 @@ export async function loadDB(): Promise<AthleteDB> {
   } catch {
     db = emptyDB();
   }
+  loaded = true;
   emit();
   return db;
+  })();
+  return loadPromise;
 }
 
 /** Migration v(n-1)→v(n): pro Stufe eine Funktion. Gerüst für künftige Schemen. */
@@ -132,9 +137,13 @@ function mutate(fn: (d: AthleteDB) => void) {
 }
 
 /* Events */
-export const addEvent = (e: Omit<AppEvent, 'id'>) => mutate(d => { d.events.push({ ...e, id: uid() }); });
+export const addEvent = (e: Omit<AppEvent, 'id'>) => {
+  const id = uid();
+  mutate(d => { d.events.push({ ...e, id, updatedAt: new Date().toISOString() }); });
+  return id;
+};
 export const updateEvent = (id: string, patch: Partial<AppEvent>) =>
-  mutate(d => { const e = d.events.find(x => x.id === id); if (e) Object.assign(e, patch); });
+  mutate(d => { const e = d.events.find(x => x.id === id); if (e) Object.assign(e, patch, { updatedAt: new Date().toISOString() }); });
 export const deleteEvent = (id: string) => mutate(d => { d.events = d.events.filter(x => x.id !== id); });
 
 /* Tasks */

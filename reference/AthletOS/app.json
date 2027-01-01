@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0B0D",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
     "scheme": "personalos",
     "ios": {
       "supportsTablet": true
@@ -14,9 +14,8 @@
     "android": {
       "package": "app.personalos.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#0A0B0D",
+        "backgroundColor": "#1F4BFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -26,13 +25,49 @@
     },
     "plugins": [
       "expo-router",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "PersonalOS liest und aktualisiert deine Termine für den beidseitigen Kalenderabgleich."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+       "name": "TodayWidget",
+       "displayName": "PersonalOS Heute",
+              "description": "Schlaf, Wasser, Lernen und Check-in",
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2
+              }
+            },
+            {
+       "name": "TodaySmallWidget",
+              "displayName": "PersonalOS Schlaf",
+              "description": "Schlaf und Check-in",
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2
+              }
+            }
+          ]
+        }
+      ],
+      "expo-font"
     ],
     "updates": {
-      "url": "https://u.expo.dev/personalos"
+      "enabled": true,
+      "url": "https://u.expo.dev/dfc8a442-02fe-42b7-bd01-c6a5f54b1c88"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     },
     "extra": {
-      "updatesDisabled": true,
       "router": {
         "asyncRoutes": {
           "web": true

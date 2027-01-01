@@ -52,8 +52,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 /* ---------- CalendarOS ---------- */
 
 export const addEvent = (e: any) => {
-  storeAddEvent(e);
+  const id = storeAddEvent(e);
   mirror('calendar', 'event_created', e.title, 'text', e.start?.slice(0, 10) ?? today(), 'calendar');
+  return id;
 };
 export const updateEvent = (id: string, patch: any) => {
   storeUpdateEvent(id, patch);

@@ -67,7 +67,7 @@ export default function TimetableScreen() {
       <View style={s.head}>
         <Text style={s.title}>Stundenplan</Text>
         <TouchableOpacity onPress={() => setFormOpen(true)} style={s.addBtn}>
-          <Text style={s.addText}>ï¼‹ Fach</Text>
+          <Text style={s.addText}>＋ Fach</Text>
         </TouchableOpacity>
       </View>
       <Text style={s.dim}>
@@ -83,9 +83,9 @@ export default function TimetableScreen() {
         sorted.map((sub) => (
           <Card key={sub.id}>
             <BlockRow
-              glyph="ðŸŽ“"
+              glyph="S"
               color={colors.school}
-              title={`${sub.name} Â· ${DAYS[sub.day]} ${sub.start}–${sub.end}`}
+              title={`${sub.name} · ${DAYS[sub.day]} ${sub.start}–${sub.end}`}
               subtitle={sub.room ?? undefined}
               right={
                 <TouchableOpacity
@@ -101,7 +101,7 @@ export default function TimetableScreen() {
                       fontSize: 12,
                     }}
                   >
-                    Pausen â–¾
+                    Pausen ▾
                   </Text>
                 </TouchableOpacity>
               }
@@ -314,7 +314,7 @@ const s = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(16,18,22,0.45)",
     justifyContent: "flex-end",
   },
   modalSheet: {

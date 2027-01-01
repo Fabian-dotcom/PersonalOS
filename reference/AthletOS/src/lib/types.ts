@@ -27,6 +27,9 @@ export interface AppEvent {
   /** Von der Umplanung vorgeschlagener neuer Start (noch nicht bestätigt). */
   proposedStart?: string;
   proposedEnd?: string;
+  externalCalendarId?: string;
+  externalCalendarCalendarId?: string;
+  updatedAt?: string;
 }
 
 export interface Task {
@@ -158,6 +161,8 @@ export interface SchoolSubject {
 
 export interface Settings {
   name: string;
+  onboardingCompleted?: boolean;
+  primaryGoal?: string;
   wakeTime: string;
   bedTime: string;
   sleepGoalHours: number;

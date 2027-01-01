@@ -1,20 +1,19 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
   Modal,
   Pressable,
-  TextInput,
-  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
   Switch,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, typography } from "../../src/theme";
-import { Card, Section, Button, EmptyState, Stat } from "../../src/components/ui";
-import { addMeal, addTask, deleteMeal, toggleTask, updateSettings, upsertSleep, useDB } from '@personalos/core';
+import * as Updates from "expo-updates";
+import { colors, fonts, radius, space } from "../../src/theme";
+import { addMeal, addTask, deleteMeal, toggleTask, updateSettings, upsertSleep, useDB } from "@personalos/core";
 import { iso, fmtDate } from "../../src/lib/date";
 import { CategoryKey } from "../../src/lib/types";
 import { APP_VERSION } from "../../src/lib/version";
@@ -22,12 +21,11 @@ import { APP_VERSION } from "../../src/lib/version";
 const SLOTS: {
   key: "breakfast" | "lunch" | "dinner" | "snack";
   label: string;
-  glyph: string;
 }[] = [
-  { key: "breakfast", label: "Frühstück", glyph: "ðŸŒ…" },
-  { key: "lunch", label: "Mittag", glyph: "â˜€ï¸" },
-  { key: "dinner", label: "Abend", glyph: "ðŸŒ™" },
-  { key: "snack", label: "Snacks", glyph: "ðŸ¥œ" },
+  { key: "breakfast", label: "Frühstück" },
+  { key: "lunch", label: "Mittag" },
+  { key: "dinner", label: "Abend" },
+  { key: "snack", label: "Snacks" },
 ];
 
 export default function ProfileScreen() {
@@ -38,166 +36,134 @@ export default function ProfileScreen() {
   const today = iso(new Date());
   const [sleepOpen, setSleepOpen] = useState(false);
   const [mealOpen, setMealOpen] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
 
   const todayMeals = db.meals.filter((m) => m.date === today);
-  const lastSleep = [...db.sleep].sort((a, b) =>
-    b.date.localeCompare(a.date),
-  )[0];
+  const lastSleep = [...db.sleep].sort((a, b) => b.date.localeCompare(a.date))[0];
+
+  async function checkUpdate() {
+    if (!Updates.isEnabled) {
+      setUpdateMsg("Updates sind in dieser Installation nicht aktiv.");
+      return;
+    }
+    try {
+      setUpdateMsg("Suche nach Update …");
+      const result = await Updates.checkForUpdateAsync();
+      if (!result.isAvailable) {
+        setUpdateMsg("Du bist auf dem neuesten Stand.");
+        return;
+      }
+      await Updates.fetchUpdateAsync();
+      setUpdateMsg("Update geladen – App wird neu gestartet.");
+      await Updates.reloadAsync();
+    } catch {
+      setUpdateMsg("Update-Prüfung gerade nicht möglich.");
+    }
+  }
 
   return (
     <ScrollView
       style={s.root}
-      contentContainerStyle={[
-        s.content,
-        { paddingTop: insets.top + spacing(4) },
-      ]}
+      contentContainerStyle={[s.content, { paddingTop: insets.top + space.xl }]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={s.title}>Profil</Text>
+      <View>
+        <Text style={s.kicker}>PersonalOS</Text>
+        <Text style={s.h1}>Mehr</Text>
+      </View>
+
+      {/* Hauptziel */}
+      {set.primaryGoal ? (
+        <View style={s.goalCard}>
+          <Text style={s.goalLabel}>Dein Hauptziel</Text>
+          <Text style={s.goalText}>{set.primaryGoal}</Text>
+        </View>
+      ) : null}
+
+      {/* Verknüpfungen */}
+      <View style={s.linkList}>
+        <LinkRow label="Kalender" sub="Termine & Gerätekalender-Abgleich" onPress={() => router.push("/(tabs)/calendar")} />
+        <LinkRow label="Alle Messwerte" sub="300+ manuelle Werte durchsuchen" onPress={() => router.push("/metrics")} />
+        <LinkRow label="Heute gespeichert" sub="Vergleich mit gestern & 7 Tage" onPress={() => router.push("/today")} />
+        <LinkRow label="Krafttraining-Pläne" sub="Pläne mit Übungen und Gewichten" onPress={() => router.push("/strength")} />
+        <LinkRow label="Ernährung" sub="Rezepte & Einkaufsliste" onPress={() => router.push("/nutrition")} />
+        <LinkRow label="Stundenplan" sub="Fächer mit Pausen-Regel" onPress={() => router.push("/timetable")} />
+        <LinkRow label="Recovery Center" sub="Müdigkeit, Muskelkater, Erholungsscore" onPress={() => router.push("/recovery")} />
+        <LinkRow label="AI Coach" sub="Export/Import, Garmin-Daten, Planversionen" onPress={() => router.push("/ai-coach")} />
+      </View>
 
       {/* Schlaf */}
-      <Section
-        title="Schlaf"
-        action={
-          <Text style={s.link} onPress={() => setSleepOpen(true)}>
-            Eintragen →
-          </Text>
-        }
-      >
-        <Card style={s.statRow}>
-          <Stat
-            value={set.bedTime}
-            label="Schlafenszeit"
-            color={colors.sleep}
-          />
-          <View style={s.div} />
-          <Stat value={set.wakeTime} label="Aufstehen" color={colors.sleep} />
-          <View style={s.div} />
-          <Stat
-            value={lastSleep?.quality ? `${lastSleep.quality}/5` : "—"}
-            label="Qualität"
-            color={colors.warning}
-          />
-        </Card>
-        <Text style={s.hint}>
-          Ziel: {set.sleepGoalHours} Stunden. Schlaf hat in der Umplanung immer
-          Vorrang.
-        </Text>
-      </Section>
-
-      {/* Ernährung */}
-      <Section
-        title="Ernährung heute"
-        action={
-          <Text style={s.link} onPress={() => setMealOpen(true)}>
-            ï¼‹ Mahlzeit
-          </Text>
-        }
-      >
-        {todayMeals.length === 0 ? (
-          <Card>
-            <Text style={s.dim}>Noch nichts geplant.</Text>
-          </Card>
-        ) : (
-          todayMeals.map((m) => (
-            <Card key={m.id} style={s.rowCard}>
-              <Pressable
-                style={{
-                  flex: 1,
-                  flexDirection: "row",
-                  gap: spacing(3),
-                  alignItems: "center",
-                }}
-                onLongPress={() => deleteMeal(m.id)}
-              >
-                <Text style={{ fontSize: 20 }}>
-                  {SLOTS.find((x) => x.key === m.slot)?.glyph}
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.itemTitle}>{m.title}</Text>
-                  <Text style={s.dim}>
-                    {SLOTS.find((x) => x.key === m.slot)?.label}
-                    {m.time ? ` Â· ${m.time}` : ""}
-                  </Text>
-                </View>
-              </Pressable>
-            </Card>
-          ))
-        )}
-      </Section>
-
-      {/* Module */}
-      <Section title="Module">
-        <Card onPress={() => router.push("/strength")} style={s.rowCard}>
-          <Text style={s.itemTitle}>🏋️  Krafttraining-Pläne</Text>
-          <Text style={s.dim}>Pläne mit Übungen, Sätzen & Gewichten – als Training loggen</Text>
-        </Card>
-        <Card onPress={() => router.push("/nutrition")} style={s.rowCard}>
-          <Text style={s.itemTitle}>🍎  Ernährung</Text>
-          <Text style={s.dim}>Rezepte & Einkaufsliste – Energie fürs Training, ohne Defizitlogik</Text>
-        </Card>
-        <Card onPress={() => router.push("/timetable")} style={s.rowCard}>
-          <Text style={s.itemTitle}>🎓  Stundenplan</Text>
-          <Text style={s.dim}>Fächer mit Pausen-Regel (z. B. Rudern ab März inaktiv)</Text>
-        </Card>
-        <Card onPress={() => router.push("/progress")} style={s.rowCard}>
-          <Text style={s.itemTitle}>📈  Progress Center</Text>
-          <Text style={s.dim}>5-km-Verlauf, Kraft-Volumen, Wochenkilometer – 3/6/12 Monate</Text>
-        </Card>
-      </Section>
-
-      {/* AI Coach & Recovery */}
-      <Section title="AI Coach & System">
-        <Card onPress={() => router.push("/ai-coach")} style={s.rowCard}>
-          <Text style={s.itemTitle}>🤖  AI Coach</Text>
-          <Text style={s.dim}>Export/Import (athletic-os JSON), Quick Export, Garmin-Daten, Importhistorie & Planversionen</Text>
-        </Card>
-        <Card onPress={() => router.push("/recovery")} style={s.rowCard}>
-          <Text style={s.itemTitle}>💚  Recovery Center</Text>
-          <Text style={s.dim}>Tägliches Check-in: Schlaf, Müdigkeit, Muskelkater → Erholungsscore</Text>
-        </Card>
-      </Section>
+      <View>
+        <View style={s.sectionHead}>
+          <Text style={s.h2}>Schlaf</Text>
+          <Pressable onPress={() => setSleepOpen(true)} hitSlop={8}>
+            <Text style={s.link}>Eintragen</Text>
+          </Pressable>
+        </View>
+        <View style={s.statGrid}>
+          <StatCell value={set.bedTime} label="Schlafenszeit" />
+          <StatCell value={set.wakeTime} label="Aufstehen" />
+          <StatCell value={lastSleep?.quality ? `${lastSleep.quality}/5` : "—"} label="Qualität" />
+        </View>
+        <Text style={s.hint}>Ziel: {set.sleepGoalHours} Stunden.</Text>
+      </View>
 
       {/* Aufgaben */}
-      <Section title="Aufgaben">
+      <View>
+        <View style={s.sectionHead}>
+          <Text style={s.h2}>Aufgaben</Text>
+          <Text style={s.dim}>
+            {db.tasks.filter((t) => !t.done).length} offen
+          </Text>
+        </View>
         {db.tasks.length === 0 ? (
-          <Card>
-            <Text style={s.dim}>Keine Aufgaben.</Text>
-          </Card>
+          <Text style={s.dim}>Keine Aufgaben.</Text>
         ) : (
           db.tasks
             .filter((t) => !t.done)
             .slice(0, 6)
             .map((t) => (
-              <Card key={t.id} style={s.rowCard}>
-                <TouchableOpacity
-                  style={{
-                    flex: 1,
-                    flexDirection: "row",
-                    gap: spacing(3),
-                    alignItems: "center",
-                  }}
-                  onPress={() => toggleTask(t.id)}
-                >
-                  <Text style={{ color: colors.textFaint, fontSize: 16 }}>
-                    â—‹
-                  </Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.itemTitle}>{t.title}</Text>
-                    {t.due ? (
-                      <Text style={s.dim}>bis {fmtDate(new Date(t.due))}</Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              </Card>
+              <Pressable key={t.id} style={s.taskRow} onPress={() => toggleTask(t.id)}>
+         <View style={s.checkbox} />
+                <View style={{ flex: 1 }}>
+           <Text style={s.itemTitle}>{t.title}</Text>
+           {t.due ? <Text style={s.dim}>bis {fmtDate(new Date(t.due))}</Text> : null}
+         </View>
+              </Pressable>
             ))
         )}
         <NewTaskRow />
-      </Section>
+      </View>
+
+      {/* Ernährung */}
+      <View>
+        <View style={s.sectionHead}>
+          <Text style={s.h2}>Ernährung heute</Text>
+          <Pressable onPress={() => setMealOpen(true)} hitSlop={8}>
+            <Text style={s.link}>+ Mahlzeit</Text>
+          </Pressable>
+        </View>
+        {todayMeals.length === 0 ? (
+          <Text style={s.dim}>Noch nichts geplant.</Text>
+        ) : (
+          todayMeals.map((m) => (
+            <Pressable key={m.id} style={s.taskRow} onLongPress={() => deleteMeal(m.id)}>
+       <View style={{ flex: 1 }}>
+         <Text style={s.itemTitle}>{m.title}</Text>
+                <Text style={s.dim}>
+           {SLOTS.find((x) => x.key === m.slot)?.label}
+                  {m.time ? ` · ${m.time}` : ""}
+                </Text>
+              </View>
+            </Pressable>
+          ))
+        )}
+      </View>
 
       {/* Einstellungen */}
-      <Section title="Einstellungen">
-        <Card style={s.gap}>
+      <View>
+        <Text style={s.h2}>Einstellungen</Text>
+        <View style={s.settingList}>
           <SettingRow
             label="Trainings-Erinnerungen"
             value={set.notificationsEnabled}
@@ -220,15 +186,43 @@ export default function ProfileScreen() {
             suffix="Std."
             onChange={(v) => updateSettings({ weeklyProjectGoalHours: v })}
           />
-        </Card>
-      </Section>
+        </View>
+      </View>
 
-      {/* Version (wie SaniAlarmPlaner: Version-Pill in den Einstellungen) */}
-      <Text style={s.versionText}>{APP_VERSION.label}</Text>
+      {/* Update */}
+      <View>
+        <Text style={s.h2}>Update</Text>
+        <Pressable style={s.updateBtn} onPress={checkUpdate}>
+          <Text style={s.updateBtnText}>Nach Update suchen</Text>
+        </Pressable>
+        {updateMsg ? <Text style={s.hint}>{updateMsg}</Text> : null}
+        <Text style={s.version}>{APP_VERSION.label}</Text>
+      </View>
 
       <SleepForm visible={sleepOpen} onClose={() => setSleepOpen(false)} />
       <MealForm visible={mealOpen} onClose={() => setMealOpen(false)} />
     </ScrollView>
+  );
+}
+
+function LinkRow({ label, sub, onPress }: { label: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable style={s.linkRow} onPress={onPress}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.itemTitle}>{label}</Text>
+        <Text style={s.dim}>{sub}</Text>
+      </View>
+      <Text style={s.chevron}>›</Text>
+    </Pressable>
+  );
+}
+
+function StatCell({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={s.statCell}>
+      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.statLabel}>{label}</Text>
+    </View>
   );
 }
 
@@ -248,6 +242,7 @@ function SettingRow({
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.accent, false: colors.borderStrong }}
+        thumbColor="#FFFFFF"
       />
     </View>
   );
@@ -267,21 +262,16 @@ function GoalRow({
   return (
     <View style={s.settingRow}>
       <Text style={s.itemTitle}>{label}</Text>
-      <View
-        style={{ flexDirection: "row", alignItems: "center", gap: spacing(2) }}
-      >
-        <TouchableOpacity
-          onPress={() => onChange(Math.max(0, value - 1))}
-          style={s.stepper}
-        >
-          <Text style={s.stepperText}>âˆ’</Text>
-        </TouchableOpacity>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+        <Pressable onPress={() => onChange(Math.max(0, value - 1))} style={s.stepper}>
+          <Text style={s.stepperText}>−</Text>
+        </Pressable>
         <Text style={s.goalValue}>
           {value} {suffix}
         </Text>
-        <TouchableOpacity onPress={() => onChange(value + 1)} style={s.stepper}>
-          <Text style={s.stepperText}>ï¼‹</Text>
-        </TouchableOpacity>
+        <Pressable onPress={() => onChange(value + 1)} style={s.stepper}>
+          <Text style={s.stepperText}>+</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -295,10 +285,10 @@ function NewTaskRow() {
         style={s.input}
         value={title}
         onChangeText={setTitle}
-        placeholder="Neue Aufgabe…"
+        placeholder="Neue Aufgabe …"
         placeholderTextColor={colors.textFaint}
       />
-      <TouchableOpacity
+      <Pressable
         style={s.addBtn}
         onPress={() => {
           if (!title.trim()) return;
@@ -311,31 +301,18 @@ function NewTaskRow() {
           setTitle("");
         }}
       >
-        <Text style={{ color: colors.accent, fontWeight: "800", fontSize: 16 }}>
-          ï¼‹
-        </Text>
-      </TouchableOpacity>
+        <Text style={s.addBtnText}>+</Text>
+      </Pressable>
     </View>
   );
 }
 
-function SleepForm({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) {
+function SleepForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const [bed, setBed] = useState("23:00");
   const [wake, setWake] = useState("07:00");
   const [quality, setQuality] = useState(3);
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.modalBackdrop} onPress={onClose}>
         <Pressable style={s.modalSheet} onPress={() => {}}>
           <Text style={s.modalTitle}>Schlaf heute eintragen</Text>
@@ -345,7 +322,7 @@ function SleepForm({
               value={bed}
               onChangeText={setBed}
               placeholder="Schlafenszeit"
-              placeholderTextColor={colors.textFaint}
+       placeholderTextColor={colors.textFaint}
             />
             <TextInput
               style={[s.input, { flex: 1 }]}
@@ -356,83 +333,56 @@ function SleepForm({
             />
           </View>
           <Text style={s.dim}>Qualität: {quality}/5</Text>
-          <View style={s.qualityRow}>
+          <View style={s.scaleRow}>
             {[1, 2, 3, 4, 5].map((q) => (
-              <TouchableOpacity key={q} onPress={() => setQuality(q)}>
-                <Text
-                  style={{ fontSize: 24, opacity: q <= quality ? 1 : 0.25 }}
-                >
-                  â˜…
-                </Text>
-              </TouchableOpacity>
+              <Pressable
+                key={q}
+         onPress={() => setQuality(q)}
+                style={[s.scaleBtn, q === quality && s.scaleBtnOn]}
+              >
+         <Text style={[s.scaleText, q === quality && s.scaleTextOn]}>{q}</Text>
+              </Pressable>
             ))}
           </View>
-          <Button
-            label="Speichern"
+          <Pressable
+            style={s.primaryBtn}
             onPress={() => {
-              upsertSleep({
-                date: iso(new Date()),
-                bedTime: bed,
-                wakeTime: wake,
-                quality,
-              });
+              upsertSleep({ date: iso(new Date()), bedTime: bed, wakeTime: wake, quality });
               onClose();
             }}
-          />
-          <Button label="Abbrechen" variant="ghost" onPress={onClose} />
+          >
+            <Text style={s.primaryBtnText}>Speichern</Text>
+          </Pressable>
+          <Pressable style={s.ghostBtn} onPress={onClose}>
+            <Text style={s.ghostBtnText}>Abbrechen</Text>
+          </Pressable>
         </Pressable>
       </Pressable>
     </Modal>
   );
 }
 
-function MealForm({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) {
-  const [slot, setSlot] = useState<"breakfast" | "lunch" | "dinner" | "snack">(
-    "lunch",
-  );
+function MealForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const [slot, setSlot] = useState<"breakfast" | "lunch" | "dinner" | "snack">("lunch");
   const [title, setTitle] = useState("");
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.modalBackdrop} onPress={onClose}>
         <Pressable style={s.modalSheet} onPress={() => {}}>
           <Text style={s.modalTitle}>Mahlzeit planen</Text>
           <View style={s.catWrap}>
-            {SLOTS.map((sl) => (
-              <TouchableOpacity
-                key={sl.key}
-                onPress={() => setSlot(sl.key)}
-                style={[
-                  s.catChip,
-                  {
-                    borderColor:
-                      slot === sl.key ? colors.accent : colors.border,
-                    backgroundColor:
-                      slot === sl.key ? colors.accentSoft : colors.surfaceAlt,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: slot === sl.key ? colors.accent : colors.textDim,
-                    fontSize: 11,
-                    fontWeight: "700",
-                  }}
-                >
-                  {sl.glyph} {sl.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {SLOTS.map((sl) => {
+              const on = slot === sl.key;
+              return (
+         <Pressable
+           key={sl.key}
+           onPress={() => setSlot(sl.key)}
+           style={[s.catChip, on && s.catChipOn]}
+         >
+           <Text style={[s.catChipText, on && s.catChipTextOn]}>{sl.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
           <TextInput
             style={s.input}
@@ -441,16 +391,20 @@ function MealForm({
             placeholder="Was gibt's?"
             placeholderTextColor={colors.textFaint}
           />
-          <Button
-            label="Speichern"
+          <Pressable
+            style={s.primaryBtn}
             onPress={() => {
               if (!title.trim()) return;
               addMeal({ date: iso(new Date()), slot, title: title.trim() });
               setTitle("");
               onClose();
             }}
-          />
-          <Button label="Abbrechen" variant="ghost" />
+          >
+            <Text style={s.primaryBtnText}>Speichern</Text>
+          </Pressable>
+          <Pressable style={s.ghostBtn} onPress={onClose}>
+            <Text style={s.ghostBtnText}>Abbrechen</Text>
+          </Pressable>
         </Pressable>
       </Pressable>
     </Modal>
@@ -459,101 +413,141 @@ function MealForm({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: {
-    paddingHorizontal: spacing(5),
-    paddingBottom: spacing(12),
-    gap: spacing(5),
-  },
-  title: { ...typography.display, color: colors.text },
-  link: { color: colors.accent, fontWeight: "600", fontSize: 13 },
-  hint: {
-    color: colors.textFaint,
-    fontSize: 12,
-    marginTop: spacing(1),
-    paddingHorizontal: spacing(0.5),
-  },
-  statRow: {
+  content: { paddingHorizontal: space.xl, paddingBottom: space.xxxl, gap: space.xxl },
+  kicker: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
+  h1: { fontSize: 28, fontFamily: fonts.bold, color: colors.text, marginTop: 4 },
+  h2: { fontSize: 16, fontFamily: fonts.semibold, color: colors.text, marginBottom: space.sm },
+  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.sm },
+  goalCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg },
+  goalLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.textDim },
+  goalText: { fontSize: 18, fontFamily: fonts.semibold, color: colors.text, marginTop: space.xs },
+  linkList: { borderTopWidth: 1, borderTopColor: colors.border },
+  linkRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: spacing(4),
+    gap: space.md,
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  div: { width: 1, height: 34, backgroundColor: colors.borderStrong },
-  rowCard: { paddingVertical: spacing(3), marginBottom: spacing(2) },
-  itemTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  dim: { color: colors.textDim, fontSize: 13 },
-  versionText: { color: colors.textFaint, fontSize: 12, textAlign: "center", marginTop: spacing(2), letterSpacing: 0.5 },
-  gap: { gap: spacing(3) },
+  chevron: { fontSize: 22, color: colors.textFaint, fontFamily: fonts.regular },
+  link: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 13 },
+  hint: { color: colors.textDim, fontSize: 12, fontFamily: fonts.regular, marginTop: space.xs },
+  statGrid: { flexDirection: "row", gap: space.md },
+  statCell: { flex: 1 },
+  statValue: { fontFamily: fonts.num, fontSize: 28, lineHeight: 32, color: colors.text },
+  statLabel: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  itemTitle: { color: colors.text, fontSize: 15, fontFamily: fonts.semibold },
+  dim: { color: colors.textDim, fontSize: 13, fontFamily: fonts.regular },
+  taskRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingVertical: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+  },
+  newTaskRow: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    color: colors.text,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    fontSize: 15,
+    fontFamily: fonts.regular,
+    flex: 1,
+  },
+  addBtn: {
+    width: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addBtnText: { color: colors.onAccent, fontSize: 20, fontFamily: fonts.semibold },
+  settingList: { borderTopWidth: 1, borderTopColor: colors.border },
   settingRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    paddingVertical: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: space.md,
   },
   stepper: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.surfaceAlt,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepperText: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  goalValue: {
-    color: colors.accent,
-    fontWeight: "700",
-    minWidth: 70,
-    textAlign: "center",
-  },
-  newTaskRow: { flexDirection: "row", gap: spacing(2) },
-  input: {
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
+  stepperText: { color: colors.text, fontSize: 16, fontFamily: fonts.semibold },
+  goalValue: { color: colors.text, fontFamily: fonts.semibold, minWidth: 74, textAlign: "center", fontSize: 14 },
+  updateBtn: {
+    height: 48,
     borderRadius: radius.md,
-    color: colors.text,
-    paddingHorizontal: spacing(3.5),
-    paddingVertical: spacing(2.5),
-    fontSize: 15,
-    flex: 1,
-  },
-  addBtn: {
-    width: 46,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: `${colors.accent}55`,
+    borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
   },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "flex-end",
-  },
+  updateBtnText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  version: { color: colors.textFaint, fontSize: 12, textAlign: "center", marginTop: space.lg, fontFamily: fonts.regular },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(16,18,22,0.45)", justifyContent: "flex-end" },
   modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    padding: spacing(6),
-    paddingBottom: spacing(10),
-    gap: spacing(3),
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    padding: space.xl,
+    paddingBottom: space.xxxl,
+    gap: space.md,
   },
-  modalTitle: { ...typography.title, color: colors.text },
-  catWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing(1.5) },
+  modalTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.text },
+  catWrap: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   catChip: {
     borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: spacing(2.5),
-    paddingVertical: spacing(1.5),
+    borderColor: colors.borderStrong,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
   },
-  row2: { flexDirection: "row", gap: spacing(2) },
-  qualityRow: {
-    flexDirection: "row",
-    gap: spacing(2),
+  catChipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  catChipText: { color: colors.textDim, fontSize: 12, fontFamily: fonts.semibold },
+  catChipTextOn: { color: colors.onAccent },
+  row2: { flexDirection: "row", gap: space.sm },
+  scaleRow: { flexDirection: "row", gap: space.sm },
+  scaleBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    alignItems: "center",
     justifyContent: "center",
-    paddingVertical: spacing(2),
   },
+  scaleBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  scaleText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  scaleTextOn: { color: colors.onAccent },
+  primaryBtn: {
+    height: 56,
+    borderRadius: radius.md,
+    backgroundColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryBtnText: { color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 16 },
+  ghostBtn: { height: 48, alignItems: "center", justifyContent: "center" },
+  ghostBtnText: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 14 },
 });

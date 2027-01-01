@@ -374,13 +374,13 @@ export type ExportType =
   | 'complete_profile';
 
 export const EXPORT_LABELS: Record<ExportType, { label: string; hint: string; glyph: string }> = {
-  athlete_profile: { label: 'Athleten-Profil', hint: 'Name, Schlafzeiten, Ziele', glyph: 'ðŸ‘¤' },
-  training_history: { label: 'Trainingshistorie', hint: 'Letzte Einheiten & PBs', glyph: 'ðŸƒ' },
-  recovery_history: { label: 'Recovery-Daten', hint: 'Schlaf, Müdigkeit, Scores', glyph: 'ðŸ’š' },
-  nutrition_history: { label: 'Ernährungsdaten', hint: 'Mahlzeiten der letzten 14 Tage', glyph: 'ðŸŽ' },
-  calendar_events: { label: 'Kalender (14 Tage)', hint: 'Termine mit Flexibilität', glyph: 'ðŸ“…' },
-  weekly_overview: { label: 'Wochenübersicht', hint: 'Belastung, Erledigtes, Score', glyph: 'ðŸ“ˆ' },
-  complete_profile: { label: 'Vollständiges Profil', hint: 'Alles oben zusammen', glyph: 'ðŸ“¦' },
+  athlete_profile: { label: 'Athleten-Profil', hint: 'Name, Schlafzeiten, Ziele', glyph: '👤' },
+  training_history: { label: 'Trainingshistorie', hint: 'Letzte Einheiten & PBs', glyph: '🏃' },
+  recovery_history: { label: 'Recovery-Daten', hint: 'Schlaf, Müdigkeit, Scores', glyph: '💚' },
+  nutrition_history: { label: 'Ernährungsdaten', hint: 'Mahlzeiten der letzten 14 Tage', glyph: '🍎' },
+  calendar_events: { label: 'Kalender (14 Tage)', hint: 'Termine mit Flexibilität', glyph: '📅' },
+  weekly_overview: { label: 'Wochenübersicht', hint: 'Belastung, Erledigtes, Score', glyph: '📈' },
+  complete_profile: { label: 'Vollständiges Profil', hint: 'Alles oben zusammen', glyph: '📦' },
 };
 
 export interface AOSEnvelope {

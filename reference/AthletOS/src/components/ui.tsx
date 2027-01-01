@@ -1,4 +1,4 @@
-/** Basiskomponenten – Karten, Buttons, Section-Header, Pill-Badges, Leere-Zustände */
+/** Basiskomponenten – PersonalOS Design (hell): Karten, Buttons, Pills, Leere-Zustände */
 import React from "react";
 import {
   View,
@@ -8,9 +8,8 @@ import {
   ViewStyle,
   TextStyle,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
-import { colors, radius, spacing, typography } from "../theme";
+import { colors, radius, space, fonts } from "../theme";
 
 export function Card({
   children,
@@ -66,7 +65,7 @@ export function Button({
 }: {
   label: string;
   onPress?: () => void;
-  variant?: "primary" | "ghost" | "danger";
+  variant?: "primary" | "ghost" | "danger" | "dark";
   style?: ViewStyle;
   small?: boolean;
 }) {
@@ -77,31 +76,28 @@ export function Button({
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onPress?.();
       }}
-      style={[style]}
+      style={[
+        s.btn,
+        variant === "primary" && s.btnPrimary,
+        variant === "dark" && s.btnDark,
+        variant === "ghost" && s.btnGhost,
+        variant === "danger" && s.btnDanger,
+        small && s.btnSmall,
+        style,
+      ]}
     >
-      {variant === "primary" ? (
-        <LinearGradient
-          colors={[colors.accent, "#E04700"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[s.btn, small && s.btnSmall]}
-        >
-          <Text style={[s.btnTextPrimary, small && s.btnTextSmall]}>
-            {label}
-          </Text>
-        </LinearGradient>
-      ) : (
-        <View style={[s.btn, s[`${variant}Btn`], small && s.btnSmall]}>
-          <Text
-            style={[
-              variant === "danger" ? s.btnTextDanger : s.btnTextGhost,
-              small && s.btnTextSmall,
-            ]}
-          >
-            {label}
-          </Text>
-        </View>
-      )}
+      <Text
+        style={[
+          s.btnText,
+          variant === "primary" && s.btnTextOnAccent,
+          variant === "dark" && s.btnTextOnAccent,
+          variant === "ghost" && s.btnTextGhost,
+          variant === "danger" && s.btnTextDanger,
+          small && s.btnTextSmall,
+        ]}
+      >
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -119,7 +115,7 @@ export function Pill({
     <View
       style={[
         s.pill,
-        { backgroundColor: `${color}22`, borderColor: `${color}55` },
+        { backgroundColor: `${color}14`, borderColor: `${color}33` },
       ]}
     >
       <Text style={[s.pillText, { color: dim ? colors.textDim : color }]}>
@@ -134,61 +130,16 @@ export function EmptyState({
   title,
   subtitle,
 }: {
-  icon: string;
+  icon?: string;
   title: string;
   subtitle?: string;
 }) {
   return (
     <View style={s.empty}>
-      <Text style={s.emptyIcon}>{icon}</Text>
+      {icon ? <Text style={s.emptyIcon}>{icon}</Text> : null}
       <Text style={s.emptyTitle}>{title}</Text>
       {subtitle ? <Text style={s.emptySubtitle}>{subtitle}</Text> : null}
     </View>
-  );
-}
-
-/** Kleiner Fortschrittsring (SVG) */
-export function ProgressRing({
-  value,
-  size = 56,
-  color = colors.accent,
-  label,
-}: {
-  value: number;
-  size?: number;
-  color?: string;
-  label?: string;
-}) {
-  const RN = require("react-native");
-  const Svg = RN.Svg,
-    Circle = RN.Circle;
-  const stroke = 5;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = Math.min(1, Math.max(0, value));
-  return (
-    <Svg width={size} height={size}>
-      <Circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={colors.borderStrong}
-        strokeWidth={stroke}
-        fill="none"
-      />
-      <Circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={color}
-        strokeWidth={stroke}
-        fill="none"
-        strokeDasharray={`${c * v} ${c}`}
-        strokeLinecap="round"
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
-      {label ? RN.Text && null : null}
-    </Svg>
   );
 }
 
@@ -209,66 +160,103 @@ export function Stat({
   );
 }
 
+/** Große schmale Zahl (Barlow Condensed) – Kern des Designs. */
+export function BigNumber({
+  children,
+  size = 36,
+  color = colors.text,
+  semi,
+  style,
+}: {
+  children: React.ReactNode;
+  size?: number;
+  color?: string;
+  semi?: boolean;
+  style?: TextStyle;
+}) {
+  return (
+    <Text
+      style={[
+        {
+          fontFamily: semi ? fonts.numSemi : fonts.num,
+          fontSize: size,
+          color,
+          lineHeight: Math.round(size * 1.1),
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
 const s = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing(4),
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: space.lg,
   },
   sectionHead: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: spacing(2.5),
-    paddingHorizontal: spacing(0.5),
+    marginBottom: space.sm,
   },
-  sectionTitle: { ...typography.heading, color: colors.text },
+  sectionTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: colors.text,
+  },
   btn: {
-    borderRadius: radius.full,
-    paddingVertical: spacing(3.25),
+    borderRadius: radius.md,
+    minHeight: 56,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: space.lg,
   },
-  btnSmall: { paddingVertical: spacing(2), paddingHorizontal: spacing(3) },
-  btnTextPrimary: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
-  btnTextGhost: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  btnTextDanger: { color: colors.danger, fontSize: 15, fontWeight: "600" },
-  btnTextSmall: { fontSize: 13 },
-  ghostBtn: {
-    backgroundColor: colors.surfaceAlt,
+  btnPrimary: { backgroundColor: colors.accent },
+  btnDark: { backgroundColor: colors.ink },
+  btnGhost: {
+    backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  dangerBtn: {
-    backgroundColor: `${colors.danger}18`,
-    borderWidth: 1,
-    borderColor: `${colors.danger}44`,
-  },
+  btnDanger: { backgroundColor: colors.dangerSoft },
+  btnSmall: { minHeight: 40, paddingHorizontal: space.md },
+  btnText: { fontFamily: fonts.semibold, fontSize: 16 },
+  btnTextOnAccent: { color: colors.onAccent },
+  btnTextGhost: { color: colors.text },
+  btnTextDanger: { color: colors.danger },
+  btnTextSmall: { fontSize: 14 },
   pill: {
     borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: spacing(2),
-    paddingVertical: spacing(0.75),
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
     alignSelf: "flex-start",
   },
-  pillText: { fontSize: 11, fontWeight: "700", letterSpacing: 0.3 },
-  empty: { alignItems: "center", paddingVertical: spacing(8) },
-  emptyIcon: { fontSize: 40, marginBottom: spacing(2) },
-  emptyTitle: { ...typography.heading, color: colors.textDim },
+  pillText: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.2 },
+  empty: { alignItems: "center", paddingVertical: space.xxxl },
+  emptyIcon: { fontSize: 32, marginBottom: space.sm },
+  emptyTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: colors.textDim,
+  },
   emptySubtitle: {
-    ...typography.caption,
+    fontFamily: fonts.regular,
+    fontSize: 13,
     color: colors.textFaint,
-    marginTop: spacing(1),
+    marginTop: space.xs,
     textAlign: "center",
   },
   statBox: { flex: 1, alignItems: "center" },
-  statValue: { ...typography.title, color: colors.text },
+  statValue: { fontFamily: fonts.num, fontSize: 26, color: colors.text },
   statLabel: {
-    ...typography.micro,
-    color: colors.textFaint,
-    marginTop: spacing(0.5),
-    textTransform: "uppercase",
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.textDim,
+    marginTop: 2,
   },
 });

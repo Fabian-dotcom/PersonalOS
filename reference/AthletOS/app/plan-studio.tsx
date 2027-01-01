@@ -181,10 +181,10 @@ export default function PlanStudio() {
 
       {/* Export-Sektion */}
       <View style={s.sectionHead}>
-        <Eyebrow>Rückkanal Â· Export für ChatGPT</Eyebrow>
+        <Eyebrow>Rückkanal · Export für ChatGPT</Eyebrow>
       </View>
       <BlockRow
-        glyph="ðŸ“¤"
+        glyph="↗"
         color={colors.rowing}
         title="Profil & Ziele exportieren"
         subtitle="Schlaf, Ziele, Wochenumfänge"
@@ -222,27 +222,27 @@ export default function PlanStudio() {
             <Banner
               tone="warn"
               title="Hinweise"
-              text={state.warnings.join(" Â· ")}
+              text={state.warnings.join(" · ")}
             />
           )}
           <Banner
             tone="info"
-            title={`${state.free.length} konfliktfrei Â· ${state.conflicts.length} Konflikte`}
+            title={`${state.free.length} konfliktfrei · ${state.conflicts.length} Konflikte`}
             text="Konfliktfreie Termine werden übernommen. Bei Konflikten entscheidest du einzeln."
           />
           {state.free.slice(0, 12).map((e) => (
             <BlockRow
               key={e.id}
-              glyph="âž•"
+              glyph="+"
               color={CATEGORIES[e.category].color}
               title={e.title}
-              subtitle={`${fmtDate(fromISODatetime(e.start))} Â· ${fmtTime(fromISODatetime(e.start))} – ${fmtTime(fromISODatetime(e.end))}`}
+              subtitle={`${fmtDate(fromISODatetime(e.start))} · ${fmtTime(fromISODatetime(e.start))} – ${fmtTime(fromISODatetime(e.end))}`}
             />
           ))}
           {state.conflicts.map((c, i) => (
             <BlockRow
               key={`c-${i}`}
-              glyph="âš ï¸"
+              glyph="!"
               color={colors.danger}
               title={c.proposed.title}
               subtitle={`Kollision mit „${c.with.title}“ (${fmtDate(fromISODatetime(c.with.start))})`}
@@ -381,7 +381,7 @@ const s = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(16,18,22,0.45)",
     justifyContent: "flex-end",
   },
   modalSheet: {

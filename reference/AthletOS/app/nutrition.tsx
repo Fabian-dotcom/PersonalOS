@@ -17,11 +17,11 @@ import { addRecipe, addShoppingItem, clearDoneShopping, deleteRecipe, deleteShop
 import { Recipe } from "../src/lib/types";
 
 const SLOTS = [
-  { key: "any", label: "Beliebig", glyph: "ðŸ½ï¸" },
-  { key: "breakfast", label: "Frühstück", glyph: "ðŸŒ…" },
-  { key: "lunch", label: "Mittag", glyph: "â˜€ï¸" },
-  { key: "dinner", label: "Abend", glyph: "ðŸŒ™" },
-  { key: "snack", label: "Snack", glyph: "ðŸ¥œ" },
+  { key: "any", label: "Beliebig", glyph: "·" },
+  { key: "breakfast", label: "Frühstück", glyph: "F" },
+  { key: "lunch", label: "Mittag", glyph: "M" },
+  { key: "dinner", label: "Abend", glyph: "A" },
+  { key: "snack", label: "Snack", glyph: "S" },
 ] as const;
 
 /** Ernährung v2: Rezepte & Einkaufsliste – Energieversorgung ohne Defizitlogik. */
@@ -94,7 +94,7 @@ export default function NutritionScreen() {
 
       {tab === "recipes" && (
         <>
-          <Button label="ï¼‹ Rezept erstellen" onPress={() => setROpen(true)} />
+          <Button label="＋ Rezept erstellen" onPress={() => setROpen(true)} />
           {recipes.length === 0 ? (
             <Card>
               <Text style={s.dim}>
@@ -106,10 +106,10 @@ export default function NutritionScreen() {
             recipes.map((r) => (
               <Card key={r.id}>
                 <BlockRow
-                  glyph="ðŸ³"
+                  glyph="E"
                   color={colors.nutrition}
                   title={r.title}
-                  subtitle={`${r.ingredients.length} Zutaten Â· ${SLOTS.find((x) => x.key === r.slot)?.label ?? r.slot}`}
+                  subtitle={`${r.ingredients.length} Zutaten · ${SLOTS.find((x) => x.key === r.slot)?.label ?? r.slot}`}
                   right={
                     <TouchableOpacity onPress={() => recipeToShopping(r.id)}>
                       <Text
@@ -126,7 +126,7 @@ export default function NutritionScreen() {
                 />
                 {r.ingredients.map((i, k) => (
                   <Text key={k} style={s.ing}>
-                    â€¢ {i}
+                    • {i}
                   </Text>
                 ))}
                 <Button
@@ -165,7 +165,7 @@ export default function NutritionScreen() {
                   fontSize: 16,
                 }}
               >
-                ï¼‹
+                ＋
               </Text>
             </TouchableOpacity>
           </View>
@@ -187,7 +187,7 @@ export default function NutritionScreen() {
                       fontSize: 16,
                     }}
                   >
-                    {i.done ? "âœ“" : "â—‹"}
+                    {i.done ? "✓" : "○"}
                   </Text>
                   <Text
                     style={[
@@ -201,7 +201,7 @@ export default function NutritionScreen() {
                     {i.title}
                   </Text>
                   <TouchableOpacity onPress={() => deleteShoppingItem(i.id)}>
-                    <Text style={{ color: colors.danger }}>âœ•</Text>
+                    <Text style={{ color: colors.danger }}>✕</Text>
                   </TouchableOpacity>
                 </TouchableOpacity>
               ))}
@@ -352,7 +352,7 @@ const s = StyleSheet.create({
   multiline: { minHeight: 110, textAlignVertical: "top" },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(16,18,22,0.45)",
     justifyContent: "flex-end",
   },
   modalSheet: {
