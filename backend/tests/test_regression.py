@@ -31,7 +31,8 @@ def test_recovery_tired_no_sleep():
 
 def test_recovery_hard_trainings():
     entry = {"fatigue": 1, "soreness": 1, "sleep_quality": 5, "wellbeing": 5, "sleep_hours": 8}
-    trainings = [{"rpe": 8, "date": "2026-12-29"}, {"rpe": 9, "date": "2026-12-28"}]
+    from datetime import date, timedelta
+    trainings = [{"rpe": 8, "date": date.today().isoformat()}, {"rpe": 9, "date": (date.today() - timedelta(days=1)).isoformat()}]
     r = compute_recovery(entry, trainings)
     assert r["score"] == 85, r  # 100 - 15 (2 harte Einheiten in 3 Tagen)
 
@@ -52,6 +53,14 @@ def test_garmin_validation():
 def test_garmin_invalid():
     ok, err, _ = validate_garmin_payload({"foo": 1})
     assert not ok and err
+
+
+def test_garmin_rejects_invalid_dates_and_out_of_range_values():
+    ok, _, daily = validate_garmin_payload({"daily": [
+        {"date": "2027-99-99", "steps": 100},
+        {"date": "2027-01-02", "steps": -1, "restingHeartRate": 500, "sleep_hours": 27, "sleep_score": 200},
+    ]})
+    assert not ok and daily == []
 
 def test_garmin_to_entries():
     ok, _, daily = validate_garmin_payload({"daily": [

@@ -6,6 +6,9 @@ steht, wird `fetch_from_garmin_connect` ergänzt – das Datenschema bleibt.
 from __future__ import annotations
 
 import re
+from datetime import date as calendar_date
+import hashlib
+import json
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -27,15 +30,36 @@ def validate_garmin_payload(raw) -> tuple[bool, str | None, list[dict]]:
         date = d.get("date") or d.get("calendarDate") or d.get("day")
         if not isinstance(date, str) or not DATE_RE.match(date):
             continue
-        out.append({
+        try:
+            calendar_date.fromisoformat(date)
+        except ValueError:
+            continue
+        def number(*keys):
+            value = next((d.get(key) for key in keys if d.get(key) is not None), None)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 200000:
+                return None
+            return value
+
+        resting_hr = number("restingHeartRate", "resting_hr")
+        if resting_hr is not None and not 20 <= resting_hr <= 250:
+            resting_hr = None
+        sleep_hours = number("sleep_hours")
+        if sleep_hours is None and isinstance(d.get("sleepingSeconds"), (int, float)) and not isinstance(d.get("sleepingSeconds"), bool):
+            sleep_hours = d["sleepingSeconds"] / 3600
+        if sleep_hours is not None and not 0 <= sleep_hours <= 24:
+            sleep_hours = None
+        sleep_score = number("sleep_score")
+        if sleep_score is not None and sleep_score > 100:
+            sleep_score = None
+        normalized = {
             "date": date,
-            "steps": d.get("steps") if isinstance(d.get("steps"), (int, float)) else None,
-            "resting_heart_rate": d.get("restingHeartRate") if isinstance(d.get("restingHeartRate"), (int, float))
-                                   else d.get("resting_hr") if isinstance(d.get("resting_hr"), (int, float)) else None,
-            "sleep_hours": d.get("sleep_hours") if isinstance(d.get("sleep_hours"), (int, float))
-                           else (d.get("sleepingSeconds") / 3600 if isinstance(d.get("sleepingSeconds"), (int, float)) else None),
-            "sleep_score": d.get("sleep_score") if isinstance(d.get("sleep_score"), (int, float)) else None,
-        })
+            "steps": number("steps"),
+            "resting_heart_rate": resting_hr,
+            "sleep_hours": sleep_hours,
+            "sleep_score": sleep_score,
+        }
+        if any(normalized[field] is not None for field in FIELDS):
+            out.append(normalized)
     if not out:
         return False, "Keine gültigen Tageseinträge (ISO-Datum erforderlich).", []
     return True, None, out
@@ -58,5 +82,9 @@ def daily_to_entries(daily: list[dict]) -> list[dict]:
                     "category": cat, "metric": metric, "value": d[field],
                     "unit": unit, "source": "garmin", "confidence": "confirmed",
                     "date": d["date"],
+                    "external_id": f"garmin:{d['date']}:{metric}",
+                    "payload_hash": hashlib.sha256(json.dumps(
+                        {"date": d["date"], "metric": metric, "value": d[field]},
+                        sort_keys=True).encode()).hexdigest(),
                 })
     return entries

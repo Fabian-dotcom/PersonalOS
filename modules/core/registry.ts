@@ -23,16 +23,26 @@ export interface RegistryMetric {
   name: string;
   type: 'boolean' | 'integer' | 'number' | 'string';
   unit: string;
-  frequency: 'daily' | 'event' | 'automatic';
+  frequency: 'daily' | 'event' | 'automatic' | 'weekly' | 'monthly' | 'quarterly';
   priority: 'core' | 'extended' | 'later';
   sources: string[];
   enabled: boolean;
+  csv_category?: string;
+  csv_capture?: string;
+  csv_prio?: string;
+  input_component?: string;
+  options?: string[];
+  subfields?: string[];
+  allow_custom?: boolean;
+  comparable?: boolean;
+  required?: boolean;
 }
 export interface Registry {
   version: string;
   metrics: RegistryMetric[];
   categories: Record<string, string>;
   units: string[];
+  aliases?: Record<string, string>;
 }
 
 let registry: Registry | null = bundledRegistry as Registry;
@@ -74,7 +84,8 @@ export function validateMetric(
   value?: any, unit?: string,
 ): { ok: true; metric: RegistryMetric } | { ok: false; error: string } {
   if (!registry) return { ok: false, error: 'Registry noch nicht geladen' };
-  const m = registry.metrics.find(x => x.id === metric);
+  const resolvedId = resolveMetricId(metric);
+  const m = registry.metrics.find(x => x.id === resolvedId);
   if (!m) return { ok: false, error: `Metrik ${metric} ist nicht registriert` };
   if (m.category !== category) return { ok: false, error: `${metric} gehört zu ${m.category}, nicht ${category}` };
   if (!m.sources.includes(source)) return { ok: false, error: `Quelle ${source} für ${metric} nicht erlaubt` };
@@ -85,6 +96,11 @@ export function validateMetric(
   return { ok: true, metric: m };
 }
 
+/** Resolve a legacy CSV slug to its stable canonical registry id. */
+export function resolveMetricId(id: string): string {
+  return registry?.aliases?.[id] ?? id;
+}
+
 /**
  * Daily Check-in-Felder (G10, 2–5 Minuten): alle Metriken mit
  * frequency=daily UND priority=core, gruppiert nach Kategorie,
@@ -92,7 +108,7 @@ export function validateMetric(
  * erscheinen bewusst NICHT – sie werden importiert.
  */
 export function registryCheckinSections(): {
-  title: string; category: string; fields: { metric: string; label: string; kind: 'scale' | 'bool' | 'number' | 'text' | 'time'; unit: string }[];
+  title: string; category: string; fields: { metric: string; label: string; kind: 'scale' | 'bool' | 'number' | 'text' | 'time'; unit: string; input_component?: string }[];
 }[] {
   if (!registry) return [];
   const KIND_BY_UNIT: Record<string, 'scale' | 'bool' | 'number' | 'text' | 'time'> = {
@@ -118,6 +134,7 @@ export function registryCheckinSections(): {
         label: m.name,
         kind: KIND_BY_UNIT[m.unit] ?? 'text',
         unit: m.unit,
+        input_component: m.input_component,
       })),
     });
   }

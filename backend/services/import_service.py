@@ -73,6 +73,8 @@ def run_import(payload: dict, client: str = "garmin-import") -> dict:
                 row.value = str(e["value"])
                 row.revision += 1
                 row.updated_at = datetime.utcnow()
+                row.imported_at = datetime.utcnow()
+                row.payload_hash = e.get("payload_hash")
                 acks.append({"id": row.id, "metric": e["metric"], "date": e["date"],
                              "status": "corrected", "import_id": record.id})
                 continue
@@ -81,7 +83,9 @@ def run_import(payload: dict, client: str = "garmin-import") -> dict:
             row = Entry(
                 category=e["category"], metric=e["metric"], value=str(e["value"]),
                 unit=e["unit"], status="recorded", source="garmin",
-                confidence="confirmed", date=e["date"], revision=1)
+                confidence="confirmed", date=e["date"], revision=1,
+                external_id=e.get("external_id"), imported_at=datetime.utcnow(),
+                payload_hash=e.get("payload_hash"))
             s.add(row)
             s.flush()
             acks.append({"id": row.id, "metric": e["metric"], "date": e["date"],

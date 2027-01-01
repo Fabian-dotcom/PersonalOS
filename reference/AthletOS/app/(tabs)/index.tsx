@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -13,9 +12,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, space } from "../../src/theme";
 import { BigNumber } from "../../src/components/ui";
-import { addTraining, useDB } from "@personalos/core";
+import { addTraining, useDB, useRegistry } from "@personalos/core";
 import { useEntries, pushEntry } from "../../modules/core/api";
 import { iso, WDL, MONTHS, addDays, startOfWeek } from "../../src/lib/date";
+import { MetricInput } from "../../src/components/MetricInput";
+import { hasMetricValue, parseMetricValue } from "../../src/lib/metricValues";
 
 type Quick = "training" | "water" | "learning" | "money" | null;
 
@@ -24,10 +25,12 @@ function dayTotals(entries: any[], date: string) {
     entries
       .filter((e) => e.date === date && e.metric === metric)
       .reduce((sum, e) => sum + (Number(e.value) || 0), 0);
+  const water = entries.filter((entry) => entry.date === date && entry.metric === "water_ml")
+    .reduce((sum, entry) => sum + (Number(entry.value) || 0) * (entry.unit === "l" ? 1000 : 1), 0);
   return {
     sleep: pick("sleep_duration"),
     mood: pick("mood"),
-    water: pick("water_ml"),
+    water,
     learning: pick("study_minutes"),
   };
 }
@@ -127,46 +130,34 @@ export default function TrackScreen() {
         </View>
       </ScrollView>
 
-      <QuickSheet quick={quick} onClose={() => setQuick(null)} />
+      <QuickSheet quick={quick} entries={entries} onClose={() => setQuick(null)} />
     </View>
   );
 }
 
-function QuickSheet({ quick, onClose }: { quick: Quick; onClose: () => void }) {
-  const [value, setValue] = useState("");
-  const [minutes, setMinutes] = useState("30");
-  const [note, setNote] = useState("");
-
+function QuickSheet({ quick, entries, onClose }: { quick: Quick; entries: any[]; onClose: () => void }) {
+  const [value, setValue] = useState<unknown>("");
+  const { registry } = useRegistry();
   if (!quick) return null;
-  const title =
-    quick === "training"
-      ? "Training"
-      : quick === "water"
-        ? "Wasser"
-        : quick === "learning"
-          ? "Lernen"
-          : "Geld";
+  const metricId = quick === "training" ? "workout_minutes" : quick === "water" ? "water_ml" : quick === "learning" ? "study_minutes" : "expense";
+  const metric = registry?.metrics.find((item) => item.id === metricId);
+  const title = quick === "training" ? "Training" : quick === "water" ? "Wasser" : quick === "learning" ? "Lernen" : "Geld";
 
   async function save() {
+    if (!metric || !hasMetricValue(value)) return;
     const date = iso(new Date());
-    const n = Number(value.replace(",", "."));
+    const parsed = parseMetricValue(metric, value);
+    if (parsed === null || parsed === "") return;
     try {
-      if (quick === "training") {
-        addTraining({ kind: "run", date, duration: Number(minutes) || 30 });
-        await pushEntry({ id: `${date}:workout_minutes`, category: "fitness", metric: "workout_minutes", value: Number(minutes) || 30, unit: "min", date, source: "manual" });
-      } else if (quick === "water") {
-        if (!n) return;
-        await pushEntry({ id: `${date}:water_ml`, category: "nutrition", metric: "water_ml", value: n, unit: "ml", date, source: "manual" });
-      } else if (quick === "learning") {
-        if (!n) return;
-        await pushEntry({ id: `${date}:study_minutes`, category: "school", metric: "study_minutes", value: n, unit: "min", date, source: "manual" });
-      } else {
-        if (!n) return;
-        await pushEntry({ id: `${date}:expense:${Date.now()}`, category: "finance", metric: "expense", value: n, unit: "eur", date, source: "manual", note: note.trim() || undefined });
-      }
+      if (quick === "training" && typeof parsed === "number") addTraining({ kind: "run", date, duration: parsed });
+      const current = [...entries].reverse().find((entry) => entry.date === date && entry.metric === metricId);
+      const increment = typeof parsed === "number" && (quick === "water" || quick === "learning");
+      const previous = quick === "water" && current?.unit === "ml" ? Number(current.value) / 1000 : Number(current?.value) || 0;
+      const savedValue = increment ? (Number(parsed) + previous) : parsed;
+      const id = quick === "money" || quick === "training" ? `${date}:${metricId}:${Date.now()}` : `${date}:${metricId}`;
+      await pushEntry({ id, category: metric.category, metric: metric.id, value: savedValue, unit: metric.unit, date, source: "manual" });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setValue("");
-      setNote("");
       onClose();
     } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
@@ -178,25 +169,9 @@ function QuickSheet({ quick, onClose }: { quick: Quick; onClose: () => void }) {
       <Pressable style={s.backdrop} onPress={onClose}>
         <Pressable style={[s.sheet, { paddingBottom: space.xxxl }]} onPress={() => {}}>
           <Text style={s.sheetTitle}>{title} erfassen</Text>
-          {quick === "training" ? (
-            <>
-       <Text style={s.fieldLabel}>Dauer in Minuten</Text>
-              <TextInput value={minutes} onChangeText={setMinutes} keyboardType="number-pad" style={s.input} placeholder="30" placeholderTextColor={colors.textFaint} />
-            </>
-          ) : (
-            <>
-              <Text style={s.fieldLabel}>{quick === "water" ? "Milliliter" : quick === "learning" ? "Minuten" : "Betrag in Euro"}</Text>
-              <TextInput value={value} onChangeText={setValue} keyboardType="decimal-pad" style={s.input} placeholder={quick === "water" ? "250" : quick === "learning" ? "45" : "12,50"} placeholderTextColor={colors.textFaint} />
-              {quick === "money" ? (
-         <>
-           <Text style={s.fieldLabel}>Notiz (optional)</Text>
-           <TextInput value={note} onChangeText={setNote} style={s.input} placeholder="Wofür?" placeholderTextColor={colors.textFaint} />
-         </>
-              ) : null}
-            </>
-          )}
+          {metric ? <MetricInput metric={metric} value={value} onChange={setValue} /> : <Text style={{ color: colors.textDim }}>Registry wird geladen ?</Text>}
           <View style={{ height: space.lg }} />
-          <Pressable style={s.saveBtn} onPress={save}>
+          <Pressable disabled={!metric} style={s.saveBtn} onPress={save}>
             <Text style={s.saveText}>Speichern</Text>
           </Pressable>
           <Pressable onPress={onClose} style={{ paddingVertical: space.md, alignItems: "center" }}>
@@ -271,17 +246,7 @@ const s = StyleSheet.create({
     gap: space.sm,
   },
   sheetTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.text, marginBottom: space.sm },
-  fieldLabel: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim, marginTop: space.sm },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    fontSize: 16,
-    fontFamily: fonts.regular,
-    color: colors.text,
-  },
+
   saveBtn: {
     height: 56,
     borderRadius: radius.md,

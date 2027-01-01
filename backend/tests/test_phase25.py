@@ -42,7 +42,7 @@ def t_offline_push():
     Einträge bleiben lokal). Serverseitig geprüft: Push schlägt fehl, nichts
     ist committed, Wiederholung liefert dieselben Einträge ohne Duplikate."""
     batch = {"client": "mobile", "entries": [
-        {"category": "mood", "metric": "mood", "value": 3, "unit": "scale_1_5",
+        {"category": "mood", "metric": "mood", "value": 3, "unit": "scale_1_10",
          "date": "2027-01-01", "_ref": "ref-1"}]}
     r1 = req("POST", "/sync/push", batch)
     assert r1["acks"][0]["status"] in ("created", "deduplicated"), r1
@@ -56,7 +56,7 @@ def t_offline_push():
 def t_multi_device_conflict():
     """Zwei Geräte bearbeiten denselben Eintrag → Konflikt wird protokolliert.
     Beide Geräte kennen dieselbe Entry-ID (vom Pull), pushen parallele Änderungen."""
-    base = {"category": "mood", "metric": "mood", "unit": "scale_1_5",
+    base = {"category": "mood", "metric": "mood", "unit": "scale_1_10",
             "date": "2027-01-02", "id": "shared-entry-1"}
     r1 = req("POST", "/sync/push", {"client": "phone", "entries": [
         {**base, "value": 2, "revision": 1, "_ref": "a"}]})

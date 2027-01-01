@@ -64,6 +64,12 @@ class Entry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
     revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    activity_type: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    duration: Mapped[float | None] = mapped_column(Float, nullable=True)
+    distance: Mapped[float | None] = mapped_column(Float, nullable=True)
+    imported_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    payload_hash: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
 
 class Checkin(Base):
@@ -333,6 +339,23 @@ class SyncLog(Base):
 
 def init_db():
     Base.metadata.create_all(engine)
+    # create_all does not add columns to existing SQLite databases.
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
+    if "entries" in inspector.get_table_names():
+        existing = {column["name"] for column in inspector.get_columns("entries")}
+        additions = {
+            "external_id": "VARCHAR(120)",
+            "activity_type": "VARCHAR(80)",
+            "duration": "FLOAT",
+            "distance": "FLOAT",
+            "imported_at": "DATETIME",
+            "payload_hash": "VARCHAR(80)",
+        }
+        with engine.begin() as connection:
+            for name, sql_type in additions.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE entries ADD COLUMN {name} {sql_type}"))
 
 
 if __name__ == "__main__":

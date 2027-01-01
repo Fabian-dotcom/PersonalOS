@@ -27,7 +27,9 @@ export function dayValues(entries: any[], date: string): DayValues {
   const sleep = num(lastValue(entries, date, "sleep_duration"));
   const mood = num(lastValue(entries, date, "mood"));
   const energy = num(lastValue(entries, date, "energy_level"));
-  const water = num(lastValue(entries, date, "water_ml"));
+  const waterEntry = [...entries].reverse().find((entry) => entry.date === date && entry.metric === "water_ml");
+  const rawWater = num(waterEntry?.value);
+  const water = rawWater === null ? null : waterEntry?.unit === "l" ? rawWater * 1000 : rawWater;
   const learning = num(lastValue(entries, date, "study_minutes"));
   const bedtime = lastValue(entries, date, "bedtime");
   const wake = lastValue(entries, date, "wake_time");

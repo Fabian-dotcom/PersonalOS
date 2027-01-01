@@ -27,7 +27,7 @@ c.commit(); c.close()
 for i, (mood, steps) in enumerate([(2, 10000), (3, 9000), (3, 8500), (4, 8000),
                                    (4, 7000), (5, 6500), (5, 6000)], start=1):
     req("POST", "/entries", {"category": "mood", "metric": "mood", "value": mood,
-                             "unit": "scale_1_5", "date": f"2027-01-{i:02d}"})
+                             "unit": "scale_1_10", "date": f"2027-01-{i:02d}"})
     req("POST", "/entries", {"category": "health", "metric": "steps", "value": steps,
                              "unit": "count", "date": f"2027-01-{i:02d}", "source": "garmin"})
 # Tag ohne Werte (Lücke): 2027-01-08 bleibt leer – kein null-Fill

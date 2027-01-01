@@ -25,6 +25,7 @@ export {
 } from './api';
 export {
   initRegistry, useRegistry, validateMetric,
+  resolveMetricId,
   registryCheckinSections, registryAutomaticMetrics,
   type Registry, type RegistryMetric,
 } from './registry';

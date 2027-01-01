@@ -26,8 +26,8 @@ def main():
 
     # 1) Offline-Push: 3 Einträge als Batch (wie die App bei erneutem Push)
     batch = {"client": "mobile", "entries": [
-        {"category": "mood", "metric": "mood", "value": 4, "unit": "scale_1_5", "date": "2027-01-01"},
-        {"category": "mood", "metric": "stress", "value": 2, "unit": "scale_1_5", "date": "2027-01-01"},
+        {"category": "mood", "metric": "mood", "value": 4, "unit": "scale_1_10", "date": "2027-01-01"},
+        {"category": "mood", "metric": "stress", "value": 2, "unit": "scale_1_10", "date": "2027-01-01"},
         {"category": "health", "metric": "steps", "value": 9000, "unit": "count", "source": "phone", "date": "2027-01-01"},
     ]}
     r = req("POST", "/sync/push", batch)

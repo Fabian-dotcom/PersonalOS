@@ -75,6 +75,7 @@ def validate_entry(category: str, metric: str, source: str = "manual",
     """Registry-Pflicht (G: keine Tracking-Lücken): unbekannte Metriken
     werden abgelehnt – Benutzer-Metriken müssen registriert werden."""
     reg = load_registry()
+    metric = reg.get("aliases", {}).get(metric, metric)
     for m in reg["metrics"]:
         if m["id"] == metric:
             if m["category"] != category:
@@ -86,6 +87,11 @@ def validate_entry(category: str, metric: str, source: str = "manual",
                 return False, f"Einheit {unit} für {metric} falsch (erwartet: {m['unit']})", None
             return True, None, m
     return False, f"Metrik {metric} ist nicht in der Data Registry registriert", None
+
+
+def canonical_metric_id(metric: str) -> str:
+    """Resolve a historical CSV slug to its stable registry identifier."""
+    return load_registry().get("aliases", {}).get(metric, metric)
 
 
 def register_custom_metric(definition: dict) -> tuple[bool, str | None]:

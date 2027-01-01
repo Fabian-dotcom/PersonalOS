@@ -61,6 +61,12 @@ class EntryIn(BaseModel):
     confidence: str = "confirmed"
     date: str | None = None
     id: str | None = None
+    external_id: str | None = None
+    activity_type: str | None = None
+    duration: float | None = None
+    distance: float | None = None
+    imported_at: datetime | None = None
+    payload_hash: str | None = None
 
 
 class CheckinIn(BaseModel):
@@ -152,10 +158,12 @@ def create_entry(e: EntryIn):
         raise HTTPException(422, err)
     with SessionLocal() as s:
         row = Entry(
-            id=e.id, category=e.category, metric=e.metric,
+            id=e.id, category=e.category, metric=_meta["id"],
             value=json.dumps(e.value) if not isinstance(e.value, str) else e.value,
             unit=e.unit, status=e.status, source=e.source, confidence=e.confidence,
-            date=e.date or datetime.now().date().isoformat())
+            date=e.date or datetime.now().date().isoformat(),
+            external_id=e.external_id, activity_type=e.activity_type, duration=e.duration,
+            distance=e.distance, imported_at=e.imported_at, payload_hash=e.payload_hash)
         s.add(row)
         s.commit()
         return as_dict(row)
@@ -316,6 +324,15 @@ def garmin_import(payload: dict):
     from backend.services.import_service import run_import
     try:
         return run_import(payload)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+
+
+@app.post("/imports/strava")
+def import_strava(payload: dict):
+    from backend.services.strava_import import run_strava_import
+    try:
+        return run_strava_import(payload)
     except ValueError as ex:
         raise HTTPException(400, str(ex))
 

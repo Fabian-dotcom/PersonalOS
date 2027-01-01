@@ -110,7 +110,8 @@ export async function initSync() {
  * - Sonst: höhere Revision gewinnt – niedrigere überschreibt nie unbemerkt.
  */
 function mergeEntry(list: any[], e: any) {
-  const i = list.findIndex((x) => x.id === e.id);
+  const i = list.findIndex((x) => x.id === e.id ||
+    (Boolean(x.date && e.date) && x.source === e.source && x.date === e.date && x.metric === e.metric));
   const local = i >= 0 ? list[i] : null;
   if (local?.pending) {
     if ((local.revision ?? 1) >= (e.revision ?? 1)) {
@@ -304,12 +305,77 @@ let pendingImports: any[] = [];
  *  3. Server-Import ist idempotent → Retry erzeugt KEINE Duplikate
  */
 export async function importGarmin(payload: any) {
-  const item: { id: string; payload: any; result?: any } =
-    { id: Math.random().toString(36).slice(2), payload };
+  const normalized = normalizeGarmin(payload);
+  const item: { id: string; payload: any; result?: any } = {
+    id: normalized.payload_hash,
+    payload: { daily: normalized.daily, payload_hash: normalized.payload_hash },
+  };
+  upsertGarminEntries(normalized.entries);
+  pendingImports = pendingImports.filter((queued) => queued.id !== item.id);
   pendingImports.push(item);
   await persistImports();
-  await flushImports();
+  await flushImports().catch(() => {});
   return item.result ?? null;   // null = offline, Batch bleibt in Queue
+}
+
+const GARMIN_METRICS: Record<string, { category: string; metric: string; unit: string }> = {
+  steps: { category: 'health', metric: 'steps', unit: 'count' },
+  resting_heart_rate: { category: 'health', metric: 'resting_hr', unit: 'bpm' },
+  sleep_hours: { category: 'sleep', metric: 'sleep_duration', unit: 'h' },
+  sleep_score: { category: 'sleep', metric: 'garmin_sleep_score', unit: 'count' },
+};
+
+function normalizeGarmin(payload: any) {
+  const raw = Array.isArray(payload) ? payload : payload?.daily;
+  if (!Array.isArray(raw)) throw new Error('Garmin-Import erwartet ein daily-Array');
+  const daily: any[] = [];
+  const entries: any[] = [];
+  for (const item of raw) {
+    const date = item?.date ?? item?.calendarDate ?? item?.day;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) continue;
+    const values: Record<string, unknown> = {
+      steps: item.steps,
+      resting_heart_rate: item.resting_heart_rate ?? item.restingHeartRate ?? item.resting_hr,
+      sleep_hours: item.sleep_hours ?? (typeof item.sleepingSeconds === 'number' ? item.sleepingSeconds / 3600 : undefined),
+      sleep_score: item.sleep_score,
+    };
+    const normalizedDay: Record<string, unknown> = { date };
+    for (const [field, rawValue] of Object.entries(values)) {
+      if (rawValue === null || rawValue === undefined || typeof rawValue === 'boolean') continue;
+      const value = Number(rawValue);
+      if (!Number.isFinite(value) || value < 0) continue;
+      const max = field === 'steps' ? 200000 : field === 'resting_heart_rate' ? 250 : field === 'sleep_hours' ? 24 : 100;
+      if (value > max || (field === 'resting_heart_rate' && value < 20)) continue;
+      normalizedDay[field] = value;
+      const meta = GARMIN_METRICS[field];
+      entries.push({
+        id: `garmin:${date}:${meta.metric}`, category: meta.category, metric: meta.metric,
+        value: String(value), unit: meta.unit, source: 'garmin', confidence: 'confirmed',
+        status: 'recorded', date, timestamp: new Date().toISOString(), imported_at: new Date().toISOString(),
+        external_id: `garmin:${date}:${meta.metric}`, payload_hash: hashValue(`${date}:${field}:${value}`),
+      });
+    }
+    if (Object.keys(normalizedDay).length > 1) daily.push(normalizedDay);
+  }
+  if (!daily.length) throw new Error('Garmin-Import enthält keine gültigen Messwerte');
+  const canonical = JSON.stringify(daily);
+  return { daily, entries, payload_hash: hashValue(canonical) };
+}
+
+function hashValue(value: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+  return `fnv1a-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function upsertGarminEntries(entries: any[], acks: any[] = []) {
+  const list = cache.entries ?? (cache.entries = []);
+  for (const entry of entries) {
+    const ack = acks.find((item) => item.date === entry.date && item.metric === entry.metric);
+    mergeEntry(list, { ...entry, ...(ack?.id ? { id: ack.id } : {}), pendingImport: !ack });
+  }
+  emit();
+  void persist();
 }
 
 async function persistImports() {
@@ -327,6 +393,8 @@ async function flushImports() {
       });
       if (!res.ok) throw new Error(`import ${res.status}`);
       item.result = await res.json();      // acks + import_id
+      const normalized = normalizeGarmin(item.payload);
+      upsertGarminEntries(normalized.entries, item.result.acks ?? []);
     } catch (err) {
       lastError = err;
       remaining.push(item);                // bleibt für Retry

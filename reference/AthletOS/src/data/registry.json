@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "updated": "2026-12-31",
+  "version": "1.3.0",
+  "updated": "2027-01-01",
   "description": "PersonalOS Data Registry – zentrale Definition aller Tracking-Variablen 2027. Neue Quelle = sources erweitern, Variable bleibt stabil.",
   "units": [
     "min",
@@ -36,7 +36,15 @@
     "cm",
     "s",
     "m",
-    "spm"
+    "spm",
+    "enum",
+    "structured",
+    "photo",
+    "video",
+    "location",
+    "date_range",
+    "min je zone",
+    "% erreicht"
   ],
   "value_statuses": [
     "recorded",
@@ -66,35 +74,54 @@
     "calendar",
     "athleticos",
     "health_connect",
-    "import"
+    "import",
+    "strava"
   ],
   "metrics": [
     {
       "id": "bedtime",
       "category": "sleep",
-      "name": "Schlafenszeit",
+      "name": "Ins-Bett-Zeit",
       "type": "string",
       "unit": "time",
       "frequency": "daily",
       "priority": "core",
       "sources": [
+        "garmin",
+        "phone",
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Schlaf",
+      "input_component": "time_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "wake_time",
       "category": "sleep",
-      "name": "Aufstehzeit",
+      "name": "Aufwachzeit",
       "type": "string",
       "unit": "time",
       "frequency": "daily",
       "priority": "core",
       "sources": [
-        "manual",
-        "voice"
+        "voice",
+        "garmin",
+        "phone",
+        "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Schlaf",
+      "input_component": "time_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sleep_duration",
@@ -105,10 +132,18 @@
       "frequency": "daily",
       "priority": "core",
       "sources": [
-        "manual",
-        "garmin"
+        "garmin",
+        "phone",
+        "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Schlaf",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "at_home",
@@ -121,7 +156,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "own_bed",
@@ -134,33 +172,50 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sleep_quality_subjective",
       "category": "sleep",
-      "name": "Subjektive Schlafqualität",
+      "name": "Schlafqualität",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Schlaf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "morning_recovery",
       "category": "sleep",
-      "name": "Morgendliche Erholung",
+      "name": "Erholt beim Aufstehen",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "B",
+      "csv_category": "Schlaf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "woke_up_night",
@@ -173,7 +228,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "day_nap",
@@ -186,7 +244,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "garmin_sleep_score",
@@ -199,21 +260,31 @@
       "sources": [
         "garmin"
       ],
-      "enabled": true
+      "enabled": true,
+      "input_component": "automatic",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "resting_hr",
       "category": "health",
       "name": "Ruhepuls",
-      "type": "integer",
+      "type": "number",
       "unit": "bpm",
-      "frequency": "automatic",
-      "priority": "later",
+      "frequency": "daily",
+      "priority": "core",
       "sources": [
         "garmin",
         "phone"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Körper",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "steps",
@@ -221,14 +292,21 @@
       "name": "Schritte",
       "type": "integer",
       "unit": "count",
-      "frequency": "automatic",
+      "frequency": "daily",
       "priority": "core",
       "sources": [
         "garmin",
         "phone",
-        "manual"
+        "pc_timer"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "A",
+      "csv_category": "Fitness",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "distance_km",
@@ -242,20 +320,30 @@
         "garmin",
         "phone"
       ],
-      "enabled": true
+      "enabled": true,
+      "input_component": "automatic",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "hrv",
       "category": "health",
-      "name": "Herzfrequenzvariabilität",
-      "type": "integer",
+      "name": "HRV",
+      "type": "number",
       "unit": "ms",
-      "frequency": "automatic",
-      "priority": "later",
+      "frequency": "daily",
+      "priority": "extended",
       "sources": [
         "garmin"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_category": "Körper",
+      "csv_capture": "Uhr",
+      "csv_prio": "B",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wellbeing",
@@ -268,38 +356,59 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "rating_scale",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "energy_level",
       "category": "health",
-      "name": "Energielevel",
+      "name": "Energie",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sick_day",
       "category": "health",
-      "name": "Krankheitstag",
+      "name": "Krank",
       "type": "boolean",
       "unit": "bool",
-      "frequency": "event",
+      "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Gesundheit",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "complaints",
       "category": "health",
-      "name": "Beschwerden",
+      "name": "Symptome",
       "type": "string",
       "unit": "text",
       "frequency": "event",
@@ -307,22 +416,37 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Gesundheit",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "workout_done",
       "category": "fitness",
-      "name": "Training absolviert",
-      "type": "boolean",
-      "unit": "bool",
+      "name": "Training gemacht",
+      "type": "string",
+      "unit": "enum",
       "frequency": "event",
       "priority": "core",
       "sources": [
-        "manual",
         "athleticos",
-        "voice"
+        "voice",
+        "garmin",
+        "phone"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Fitness",
+      "input_component": "automatic",
+      "allow_custom": true,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "workout_type",
@@ -337,7 +461,10 @@
         "athleticos",
         "voice"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "workout_minutes",
@@ -348,65 +475,104 @@
       "frequency": "event",
       "priority": "core",
       "sources": [
+        "athleticos",
+        "garmin",
+        "phone",
         "manual",
-        "athleticos"
+        "strava"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Fitness",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "workout_intensity_subjective",
       "category": "fitness",
-      "name": "Trainingsintensität (subjektiv)",
+      "name": "Trainingsanstrengung (RPE)",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual",
         "athleticos"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Fitness",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "recovery_subjective",
       "category": "fitness",
-      "name": "Regeneration nach Training",
+      "name": "Gefühl nach Training",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "B",
+      "csv_category": "Fitness",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "run_km",
       "category": "fitness",
-      "name": "Laufstrecke",
+      "name": "Laufdistanz",
       "type": "number",
       "unit": "km",
       "frequency": "event",
       "priority": "core",
       "sources": [
-        "manual",
         "athleticos",
-        "garmin"
+        "garmin",
+        "phone",
+        "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Uhr",
+      "csv_prio": "A",
+      "csv_category": "Laufen",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "training_sets",
       "category": "fitness",
-      "name": "Trainingssätze",
+      "name": "Sätze je Übung",
       "type": "integer",
       "unit": "count",
       "frequency": "event",
-      "priority": "extended",
+      "priority": "core",
       "sources": [
         "athleticos"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Berechnet",
+      "csv_prio": "A",
+      "csv_category": "Gym",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "school_attended",
@@ -420,7 +586,10 @@
         "manual",
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "school_minutes",
@@ -435,7 +604,10 @@
         "calendar",
         "voice"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "missed_lessons",
@@ -444,24 +616,38 @@
       "type": "integer",
       "unit": "count",
       "frequency": "event",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Lernen",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "homework_done",
       "category": "school",
-      "name": "Hausaufgaben erledigt",
-      "type": "boolean",
-      "unit": "bool",
+      "name": "Hausaufgaben",
+      "type": "number",
+      "unit": "min",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Lernen",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "exam_taken",
@@ -475,25 +661,39 @@
         "manual",
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "grade",
       "category": "school",
-      "name": "Note",
+      "name": "Noten",
       "type": "string",
-      "unit": "note",
+      "unit": "structured",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Lernen",
+      "input_component": "structured_form",
+      "subfields": [
+        "Note",
+        "Fach"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "study_minutes",
       "category": "school",
-      "name": "Lernzeit außerhalb der Schule",
+      "name": "Lernzeit",
       "type": "number",
       "unit": "min",
       "frequency": "daily",
@@ -501,7 +701,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Lernen",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "programming_minutes",
@@ -516,20 +723,30 @@
         "pc_timer",
         "voice"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "new_tech_learned",
       "category": "school",
-      "name": "Neue Technologie gelernt",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
+      "name": "Neues gelernt",
+      "type": "integer",
+      "unit": "count",
+      "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Lernen",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "reading_minutes",
@@ -542,7 +759,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "work_minutes",
@@ -556,22 +776,36 @@
         "manual",
         "voice"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "project_minutes",
       "category": "productivity",
       "name": "Projektzeit",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
+      "type": "string",
+      "unit": "structured",
+      "frequency": "event",
       "priority": "core",
       "sources": [
         "manual",
         "pc_timer",
         "voice"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Projekte",
+      "input_component": "structured_form",
+      "subfields": [
+        "Projekt",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "tasks_done",
@@ -584,7 +818,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "day_goals_met",
@@ -597,7 +834,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "productivity_subjective",
@@ -611,20 +851,30 @@
         "manual",
         "voice"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "rating_scale",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "distractions",
       "category": "productivity",
-      "name": "Ablenkungen",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "extended",
+      "name": "Ablenkungen beim Arbeiten",
+      "type": "integer",
+      "unit": "count",
+      "frequency": "event",
+      "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "C",
+      "csv_category": "Produktivität",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "time_blocks",
@@ -638,7 +888,10 @@
         "manual",
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "calendar_events",
@@ -651,35 +904,60 @@
       "sources": [
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "automatic",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "income",
       "category": "finance",
       "name": "Einnahmen",
-      "type": "number",
-      "unit": "eur",
+      "type": "string",
+      "unit": "structured",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual",
         "voice"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Geld",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Quelle"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "expense",
       "category": "finance",
       "name": "Ausgaben",
-      "type": "number",
-      "unit": "eur",
+      "type": "string",
+      "unit": "structured",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual",
         "voice"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Geld",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Kategorie"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "income_source",
@@ -692,7 +970,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "expense_category",
@@ -705,7 +986,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "meals_logged",
@@ -718,12 +1002,15 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "breakfast",
       "category": "nutrition",
-      "name": "Frühstück",
+      "name": "Frühstück gegessen",
       "type": "boolean",
       "unit": "bool",
       "frequency": "daily",
@@ -731,7 +1018,18 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "B",
+      "csv_category": "Ernährung",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "lunch",
@@ -744,7 +1042,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "dinner",
@@ -757,7 +1058,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "snacks",
@@ -770,20 +1074,30 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "water_ml",
       "category": "nutrition",
-      "name": "Wasserzufuhr",
-      "type": "integer",
-      "unit": "ml",
+      "name": "Wasser",
+      "type": "number",
+      "unit": "l",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Ernährung",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "post_meal_wellbeing",
@@ -796,34 +1110,58 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "rating_scale",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "gaming_minutes",
       "category": "leisure",
-      "name": "Gaming-Zeit",
-      "type": "number",
-      "unit": "min",
+      "name": "Gaming",
+      "type": "string",
+      "unit": "structured",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
-        "manual",
-        "pc_timer"
+        "pc_timer",
+        "garmin",
+        "phone"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "B",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "subfields": [
+        "min",
+        "Spiel"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "media_minutes",
       "category": "leisure",
-      "name": "Filme/Serien/YouTube",
+      "name": "Serien / YouTube",
       "type": "number",
       "unit": "min",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "later",
       "sources": [
-        "manual"
+        "garmin",
+        "phone",
+        "pc_timer"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "C",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "social_media_minutes",
@@ -832,12 +1170,20 @@
       "type": "number",
       "unit": "min",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
-        "manual",
-        "phone"
+        "phone",
+        "garmin",
+        "pc_timer"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "B",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "friends_time",
@@ -851,20 +1197,34 @@
         "manual",
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "decimal_input",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "trips",
       "category": "leisure",
-      "name": "Ausflüge",
+      "name": "Reisen / Ausflüge",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Orte",
+      "input_component": "structured_form",
+      "subfields": [
+        "Ort",
+        "Tage"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "planned_leisure",
@@ -877,87 +1237,116 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "pc_minutes",
       "category": "digital",
-      "name": "PC-Nutzung",
+      "name": "PC-Zeit",
       "type": "number",
-      "unit": "min",
-      "frequency": "automatic",
-      "priority": "later",
+      "unit": "h",
+      "frequency": "daily",
+      "priority": "extended",
       "sources": [
-        "pc_timer"
+        "pc_timer",
+        "garmin",
+        "phone"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "B",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "phone_minutes",
       "category": "digital",
-      "name": "Smartphone-Nutzung",
+      "name": "Bildschirmzeit Handy",
       "type": "number",
-      "unit": "min",
-      "frequency": "automatic",
-      "priority": "later",
+      "unit": "h",
+      "frequency": "daily",
+      "priority": "core",
       "sources": [
-        "phone"
+        "phone",
+        "garmin",
+        "pc_timer"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "A",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "app_minutes",
       "category": "digital",
-      "name": "App-Nutzung",
-      "type": "string",
-      "unit": "text",
-      "frequency": "automatic",
-      "priority": "later",
+      "name": "Zeit je App",
+      "type": "number",
+      "unit": "min",
+      "frequency": "daily",
+      "priority": "extended",
       "sources": [
         "pc_timer",
-        "phone"
+        "phone",
+        "garmin"
       ],
-      "enabled": true
-    },
-    {
-      "id": "learned_today",
-      "category": "growth",
-      "name": "Was habe ich heute gelernt",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "voice"
-      ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Auto",
+      "csv_prio": "B",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "books_pages",
       "category": "growth",
-      "name": "Gelesene Seiten",
+      "name": "Seiten gelesen",
       "type": "integer",
       "unit": "count",
       "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": true
-    },
-    {
-      "id": "challenges",
-      "category": "growth",
-      "name": "Persönliche Herausforderungen",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Lernen",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
+    },
+    {
+      "id": "challenges",
+      "category": "growth",
+      "name": "Besonderes Ereignis",
+      "type": "string",
+      "unit": "text",
+      "frequency": "event",
+      "priority": "core",
+      "sources": [
+        "manual"
+      ],
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Umfeld",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "new_skills",
@@ -970,33 +1359,50 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "family_minutes",
       "category": "social",
       "name": "Zeit mit Familie",
       "type": "number",
-      "unit": "min",
+      "unit": "h",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Soziales",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "friends_minutes",
       "category": "social",
       "name": "Zeit mit Freunden",
       "type": "number",
-      "unit": "min",
+      "unit": "h",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Soziales",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "social_events",
@@ -1010,59 +1416,70 @@
         "manual",
         "calendar"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "new_people",
       "category": "social",
-      "name": "Neue Bekanntschaften",
-      "type": "string",
-      "unit": "text",
+      "name": "Neue Leute kennengelernt",
+      "type": "integer",
+      "unit": "count",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Soziales",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "mood",
       "category": "mood",
       "name": "Stimmung",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "stress",
       "category": "mood",
-      "name": "Stresslevel",
+      "name": "Stress",
       "type": "integer",
-      "unit": "scale_1_5",
+      "unit": "scale_1_10",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
-    },
-    {
-      "id": "energy",
-      "category": "mood",
-      "name": "Energie",
-      "type": "integer",
-      "unit": "scale_1_5",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": true
+      "enabled": true,
+      "csv_category": "Kopf",
+      "csv_capture": "1 Tipp",
+      "csv_prio": "A",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "wellbeing_mood",
@@ -1075,21 +1492,31 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "rating_scale",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "reflection",
       "category": "mood",
-      "name": "Tagesreflexion",
+      "name": "Tagebucheintrag",
       "type": "string",
       "unit": "text",
       "frequency": "daily",
-      "priority": "core",
+      "priority": "extended",
       "sources": [
         "manual",
         "voice"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "B",
+      "csv_category": "Kopf",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "place_of_day",
@@ -1103,20 +1530,34 @@
         "manual",
         "phone"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "text_input",
+      "comparable": false,
+      "required": false
     },
     {
       "id": "place_slept",
       "category": "location",
       "name": "Schlafort",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "daily",
-      "priority": "extended",
+      "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "1 Tipp",
+      "csv_prio": "C",
+      "csv_category": "Schlaf",
+      "input_component": "enum_chips",
+      "options": [
+        "Zuhause",
+        "Woanders"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "out_and_about",
@@ -1129,7 +1570,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": false,
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "goal_progress",
@@ -1137,12 +1581,19 @@
       "name": "Ziel-Fortschritt",
       "type": "number",
       "unit": "percent",
-      "frequency": "event",
+      "frequency": "weekly",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": true
+      "enabled": true,
+      "csv_capture": "Eingabe",
+      "csv_prio": "A",
+      "csv_category": "Erfolg",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "goal_achieved",
@@ -1155,73 +1606,10 @@
       "sources": [
         "manual"
       ],
-      "enabled": true
-    },
-    {
-      "id": "schlafdauer",
-      "category": "sleep",
-      "name": "Schlafdauer",
-      "type": "number",
-      "unit": "h",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
       "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "ins_bett_zeit",
-      "category": "sleep",
-      "name": "Ins-Bett-Zeit",
-      "type": "string",
-      "unit": "time",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "aufwachzeit",
-      "category": "sleep",
-      "name": "Aufwachzeit",
-      "type": "string",
-      "unit": "time",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "schlafqualitaet",
-      "category": "sleep",
-      "name": "Schlafqualität",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "input_component": "boolean_toggle",
+      "comparable": true,
+      "required": false
     },
     {
       "id": "einschlafdauer",
@@ -1234,26 +1622,35 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Schlaf",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "naechtliche_unterbrechungen",
       "category": "sleep",
       "name": "Nächtliche Unterbrechungen",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Schlaf",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "tiefschlaf",
@@ -1264,13 +1661,17 @@
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Schlaf",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "rem_schlaf",
@@ -1281,28 +1682,37 @@
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Schlaf",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "snooze_gedrueckt",
       "category": "sleep",
       "name": "Snooze gedrückt",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Schlaf",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "mittagsschlaf",
@@ -1315,9 +1725,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Schlaf",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "handy_im_bett",
@@ -1328,74 +1743,66 @@
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "erholt_beim_aufstehen",
-      "category": "sleep",
-      "name": "Erholt beim Aufstehen",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "Auto",
+      "csv_category": "Schlaf",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "traum_erinnert",
       "category": "sleep",
       "name": "Traum erinnert",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Schlaf",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "albtraum",
       "category": "sleep",
       "name": "Albtraum",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "schlafort",
-      "category": "sleep",
-      "name": "Schlafort",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "later",
-      "sources": [
-        "manual"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Schlaf",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
       ],
-      "enabled": false,
-      "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zimmertemperatur_nachts",
@@ -1408,9 +1815,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Schlaf",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "gewicht",
@@ -1423,9 +1835,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "taillenumfang",
@@ -1438,9 +1855,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "brustumfang",
@@ -1453,9 +1875,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "armumfang",
@@ -1468,9 +1895,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "oberschenkelumfang",
@@ -1483,9 +1915,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "wadenumfang",
@@ -1498,9 +1935,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "schulterbreite",
@@ -1513,9 +1955,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "koerpergroesse",
@@ -1528,9 +1975,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "koerperfett",
@@ -1543,58 +1995,60 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "fortschrittsfoto",
       "category": "health",
       "name": "Fortschrittsfoto",
       "type": "string",
-      "unit": "text",
+      "unit": "photo",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "ruhepuls",
-      "category": "health",
-      "name": "Ruhepuls",
-      "type": "number",
-      "unit": "bpm",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "media_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "vo2max",
       "category": "health",
       "name": "VO2max (Schätzung)",
-      "type": "number",
-      "unit": "vo2max",
+      "type": "string",
+      "unit": "structured",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Körper",
+      "input_component": "automatic",
+      "subfields": [
+        "ml",
+        "kg",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "blutdruck",
@@ -1607,9 +2061,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "haarschnitt",
@@ -1622,24 +2081,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Körper",
+      "input_component": "date_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "rasiert",
       "category": "health",
       "name": "Rasiert",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Körper",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "hautzustand",
@@ -1652,54 +2125,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "krank",
-      "category": "health",
-      "name": "Krank",
-      "type": "boolean",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "symptome",
-      "category": "health",
-      "name": "Symptome",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Körper",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "krankheitstage",
       "category": "health",
       "name": "Krankheitstage",
       "type": "string",
-      "unit": "text",
+      "unit": "date_range",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "date_range",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "verletzung",
@@ -1712,24 +2165,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schmerzen",
       "category": "health",
       "name": "Schmerzen (Ort)",
       "type": "string",
-      "unit": "text",
+      "unit": "location",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "location_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schmerzstaerke",
@@ -1742,9 +2205,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "muskelkater",
@@ -1757,9 +2225,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "kopfschmerzen",
@@ -1772,9 +2245,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "verdauung",
@@ -1787,24 +2265,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "stuhlgang",
       "category": "health",
       "name": "Stuhlgang",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "niesen_allergiebeschwerden",
@@ -1817,39 +2305,62 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "medikamente",
       "category": "health",
       "name": "Medikamente",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "structured_form",
+      "subfields": [
+        "Name",
+        "Dosis"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "arzttermine",
       "category": "health",
       "name": "Arzttermine",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "structured_form",
+      "subfields": [
+        "Datum",
+        "Notiz"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "zahnarzt",
@@ -1862,69 +2373,106 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gesundheit",
+      "input_component": "date_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "zaehne_geputzt",
       "category": "health",
       "name": "Zähne geputzt",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zahnseide",
       "category": "health",
       "name": "Zahnseide",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "geduscht",
       "category": "health",
       "name": "Geduscht",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "kalt_geduscht",
       "category": "health",
       "name": "Kalt geduscht",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gesundheit",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sonnenlicht_draussen",
@@ -1935,31 +2483,17 @@
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "schritte",
-      "category": "fitness",
-      "name": "Schritte",
-      "type": "number",
-      "unit": "count",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Auto"
+      "csv_capture": "Uhr",
+      "csv_category": "Gesundheit",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "aktive_minuten",
@@ -1970,80 +2504,39 @@
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Fitness",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "stockwerke",
       "category": "fitness",
       "name": "Stockwerke",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "training_gemacht",
-      "category": "fitness",
-      "name": "Training gemacht",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "trainingsdauer",
-      "category": "fitness",
-      "name": "Trainingsdauer",
-      "type": "number",
-      "unit": "min",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
-    },
-    {
-      "id": "trainingsanstrengung",
-      "category": "fitness",
-      "name": "Trainingsanstrengung (RPE)",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "Auto",
+      "csv_category": "Fitness",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "motivation_vor_training",
@@ -2056,39 +2549,41 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "gefuehl_nach_training",
-      "category": "fitness",
-      "name": "Gefühl nach Training",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "event",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Fitness",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "training_ausgefallen_grund",
       "category": "fitness",
       "name": "Training ausgefallen + Grund",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Fitness",
+      "input_component": "enum_chips",
+      "allow_custom": true,
+      "comparable": true,
+      "required": false,
+      "options": [
+        "Keine Zeit",
+        "Müde",
+        "Krank oder verletzt",
+        "Plan geändert",
+        "Kein Zugang"
+      ]
     },
     {
       "id": "dehnen_mobility",
@@ -2101,24 +2596,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Fitness",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "aufwaermen_gemacht",
       "category": "fitness",
       "name": "Aufwärmen gemacht",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Fitness",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sauna",
@@ -2131,9 +2640,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Fitness",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "uebung",
@@ -2146,9 +2660,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "gewicht_je_satz",
@@ -2161,39 +2680,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "wiederholungen_je_satz",
       "category": "fitness",
       "name": "Wiederholungen je Satz",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "saetze_je_uebung",
-      "category": "fitness",
-      "name": "Sätze je Übung",
-      "type": "number",
-      "unit": "count",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "reps_in_reserve",
@@ -2206,9 +2720,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Gym",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "satzpause",
@@ -2219,29 +2738,42 @@
       "frequency": "event",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Gym",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "volumen_je_muskelgruppe",
       "category": "fitness",
       "name": "Volumen je Muskelgruppe",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "weekly",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Gym",
+      "input_component": "computed",
+      "subfields": [
+        "Wert",
+        "Sätze"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "geschaetztes_1rm",
@@ -2252,56 +2784,80 @@
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Gym",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "neue_bestleistung",
       "category": "fitness",
       "name": "Neue Bestleistung (PR)",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "core",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Gym",
+      "input_component": "computed",
+      "subfields": [
+        "Übung",
+        "Wert"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "klimmzuege_max",
       "category": "fitness",
       "name": "Klimmzüge max.",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "liegestuetze_max",
       "category": "fitness",
       "name": "Liegestütze max.",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "plank_max",
@@ -2314,9 +2870,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "dead_hang_griffkraft",
@@ -2329,58 +2890,59 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "technik_video",
       "category": "fitness",
       "name": "Technik-Video",
       "type": "string",
-      "unit": "text",
+      "unit": "video",
       "frequency": "monthly",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "laufdistanz",
-      "category": "fitness",
-      "name": "Laufdistanz",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Uhr"
+      "csv_capture": "Eingabe",
+      "csv_category": "Gym",
+      "input_component": "media_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "lauftempo",
       "category": "fitness",
       "name": "Lauftempo",
       "type": "string",
-      "unit": "min_per_km",
+      "unit": "structured",
       "frequency": "event",
       "priority": "core",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "subfields": [
+        "min",
+        "km"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "puls_beim_laufen",
@@ -2391,30 +2953,38 @@
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "pulszonen",
       "category": "fitness",
       "name": "Pulszonen",
-      "type": "string",
-      "unit": "text",
+      "type": "number",
+      "unit": "min je zone",
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schrittfrequenz",
@@ -2425,13 +2995,17 @@
       "frequency": "event",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "hoehenmeter",
@@ -2442,79 +3016,100 @@
       "frequency": "event",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "1_km_bestzeit",
       "category": "fitness",
       "name": "1-km-Bestzeit",
-      "type": "string",
+      "type": "number",
       "unit": "min_sec",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "5_km_bestzeit",
       "category": "fitness",
       "name": "5-km-Bestzeit",
-      "type": "string",
+      "type": "number",
       "unit": "min_sec",
       "frequency": "monthly",
       "priority": "core",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "10_km_bestzeit",
       "category": "fitness",
       "name": "10-km-Bestzeit",
-      "type": "string",
+      "type": "number",
       "unit": "min_sec",
       "frequency": "quarterly",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Laufen",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schuh_kilometer",
       "category": "fitness",
       "name": "Schuh-Kilometer",
-      "type": "string",
-      "unit": "text",
+      "type": "number",
+      "unit": "km",
       "frequency": "event",
       "priority": "later",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Laufen",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "ruderdistanz",
@@ -2527,24 +3122,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rudern",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "500_m_split",
       "category": "fitness",
       "name": "500-m-Split",
-      "type": "string",
+      "type": "number",
       "unit": "min_sec",
       "frequency": "event",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rudern",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "ruderleistung",
@@ -2557,9 +3162,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rudern",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "schlagzahl",
@@ -2572,90 +3182,133 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rudern",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "2000_m_testzeit",
       "category": "fitness",
       "name": "2000-m-Testzeit",
-      "type": "string",
+      "type": "number",
       "unit": "min_sec",
       "frequency": "quarterly",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rudern",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "radfahren",
       "category": "fitness",
       "name": "Radfahren",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Sport",
+      "input_component": "automatic",
+      "subfields": [
+        "Wert",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schwimmen",
       "category": "fitness",
       "name": "Schwimmen",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Sport",
+      "input_component": "automatic",
+      "subfields": [
+        "Wert",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wandern",
       "category": "fitness",
       "name": "Wandern",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Uhr"
+      "csv_capture": "Uhr",
+      "csv_category": "Sport",
+      "input_component": "automatic",
+      "subfields": [
+        "Wert",
+        "Hm"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "andere_sportarten",
       "category": "fitness",
       "name": "Andere Sportarten",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Sport",
+      "input_component": "structured_form",
+      "subfields": [
+        "Art",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wettkaempfe",
@@ -2668,24 +3321,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "wasser",
-      "category": "nutrition",
-      "name": "Wasser",
-      "type": "number",
-      "unit": "l",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "Eingabe",
+      "csv_category": "Sport",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "protein",
@@ -2698,9 +3341,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Ernährung",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "kalorien",
@@ -2713,84 +3361,98 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Ernährung",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "mahlzeiten",
       "category": "nutrition",
       "name": "Mahlzeiten",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "fruehstueck_gegessen",
-      "category": "nutrition",
-      "name": "Frühstück gegessen",
-      "type": "boolean",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "obst_und_gemuese",
       "category": "nutrition",
       "name": "Obst und Gemüse",
-      "type": "number",
+      "type": "integer",
       "unit": "portion",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "suessigkeiten",
       "category": "nutrition",
       "name": "Süßigkeiten",
-      "type": "number",
+      "type": "integer",
       "unit": "portion",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "fast_food",
       "category": "nutrition",
       "name": "Fast Food",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "selbst_gekocht",
@@ -2803,9 +3465,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Ernährung",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "neues_essen_probiert",
@@ -2818,69 +3485,98 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Ernährung",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "koffein",
       "category": "nutrition",
       "name": "Koffein",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Getränke"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "energydrinks",
       "category": "nutrition",
       "name": "Energydrinks",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "alkohol",
       "category": "nutrition",
       "name": "Alkohol",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "nikotin",
       "category": "nutrition",
       "name": "Nikotin",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "supplements",
@@ -2893,9 +3589,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "letzte_mahlzeit",
@@ -2908,39 +3609,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "stimmung",
-      "category": "mood",
-      "name": "Stimmung",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "energie",
-      "category": "mood",
-      "name": "Energie",
-      "type": "integer",
-      "unit": "scale_1_10",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Ernährung",
+      "input_component": "time_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "motivation",
@@ -2953,9 +3629,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "konzentration",
@@ -2968,9 +3649,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "selbstvertrauen",
@@ -2983,9 +3669,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zufriedenheit",
@@ -2998,9 +3689,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "langeweile",
@@ -3013,9 +3709,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "gereiztheit",
@@ -3028,9 +3729,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "dankbar_fuer",
@@ -3043,39 +3749,54 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Kopf",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "bestes_am_tag",
       "category": "mood",
       "name": "Bestes am Tag",
-      "type": "string",
-      "unit": "text",
+      "type": "integer",
+      "unit": "count",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Kopf",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "schlechtestes_am_tag",
       "category": "mood",
       "name": "Schlechtestes am Tag",
-      "type": "string",
-      "unit": "text",
+      "type": "integer",
+      "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Kopf",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "gruebelthema",
@@ -3088,9 +3809,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Kopf",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "gelacht",
@@ -3103,9 +3829,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Kopf",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "meditation_ruhezeit",
@@ -3118,39 +3849,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "tagebucheintrag",
-      "category": "mood",
-      "name": "Tagebucheintrag",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "lernzeit",
-      "category": "school",
-      "name": "Lernzeit",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Kopf",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "fach_thema",
@@ -3163,24 +3869,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Lernen",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "lernmethode",
       "category": "school",
       "name": "Lernmethode",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Lernen",
+      "input_component": "enum_chips",
+      "allow_custom": true,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "verstaendnis_nach_lernen",
@@ -3193,39 +3909,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "noten",
-      "category": "school",
-      "name": "Noten",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Lernen",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "note_erwartet_vs_echt",
       "category": "school",
       "name": "Note erwartet vs. echt",
-      "type": "string",
+      "type": "number",
       "unit": "note",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "vorbereitungszeit_je_pruefung",
@@ -3236,71 +3947,60 @@
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Lernen",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "abgaben_puenktlich",
       "category": "school",
       "name": "Abgaben pünktlich",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "hausaufgaben",
-      "category": "school",
-      "name": "Hausaufgaben",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Lernen",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
       ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "meldungen_im_unterricht",
       "category": "school",
       "name": "Meldungen im Unterricht",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "fehlstunden",
-      "category": "school",
-      "name": "Fehlstunden",
-      "type": "number",
-      "unit": "h",
-      "frequency": "event",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Lernen",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zu_spaet_gekommen",
@@ -3313,9 +4013,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "buecher_gelesen",
@@ -3328,39 +4033,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "seiten_gelesen",
-      "category": "school",
-      "name": "Seiten gelesen",
-      "type": "number",
-      "unit": "count",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "neues_gelernt",
-      "category": "school",
-      "name": "Neues gelernt",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "fremdsprache_geuebt",
@@ -3373,39 +4053,58 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "neue_woerter",
       "category": "school",
       "name": "Neue Wörter",
-      "type": "string",
-      "unit": "text",
+      "type": "integer",
+      "unit": "count",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "faehigkeit_geuebt",
       "category": "school",
       "name": "Fähigkeit geübt (z. B. Löten)",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Lernen",
+      "input_component": "structured_form",
+      "subfields": [
+        "Art",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "top_3_aufgaben_erledigt",
@@ -3418,24 +4117,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Produktivität",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "aufgaben_geplant_vs_erledigt",
       "category": "productivity",
       "name": "Aufgaben geplant vs. erledigt",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Produktivität",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "aufgeschoben",
@@ -3448,9 +4157,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Produktivität",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "deep_work_zeit",
@@ -3463,39 +4177,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "ablenkungen_beim_arbeiten",
-      "category": "productivity",
-      "name": "Ablenkungen beim Arbeiten",
-      "type": "number",
-      "unit": "count",
-      "frequency": "event",
-      "priority": "later",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "projektzeit",
-      "category": "goals",
-      "name": "Projektzeit",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Produktivität",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "meilensteine",
@@ -3508,42 +4197,56 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Projekte",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "git_commits",
       "category": "goals",
       "name": "Git-Commits",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Projekte",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "bugs_gefunden_geloest",
       "category": "goals",
       "name": "Bugs gefunden / gelöst",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Projekte",
+      "input_component": "number_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "neue_ideen",
@@ -3556,24 +4259,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Projekte",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "projekt_begonnen_abgebrochen",
       "category": "goals",
       "name": "Projekt begonnen / abgebrochen",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Projekte",
+      "input_component": "structured_form",
+      "subfields": [
+        "Text",
+        "Grund"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "erfolge",
@@ -3586,9 +4303,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "misserfolge_lehre",
@@ -3601,39 +4323,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "ziel_fortschritt",
-      "category": "goals",
-      "name": "Ziel-Fortschritt",
-      "type": "number",
-      "unit": "percent",
-      "frequency": "weekly",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "ziel_geaendert_gestrichen",
       "category": "goals",
       "name": "Ziel geändert / gestrichen",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "structured_form",
+      "subfields": [
+        "Text",
+        "Grund"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "etwas_zum_ersten_mal_gemacht",
@@ -3646,9 +4367,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "mutmoment",
@@ -3661,9 +4387,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "komplimente_lob_bekommen",
@@ -3676,24 +4407,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "versprechen_an_mich_gehalten",
       "category": "goals",
       "name": "Versprechen an mich gehalten",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Erfolg",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "entscheidung_erwartung",
@@ -3706,24 +4451,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Erfolg",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "prognose_eingetroffen",
       "category": "goals",
       "name": "Prognose eingetroffen",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "quarterly",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Erfolg",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "kontostand",
@@ -3736,39 +4495,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "einnahmen",
-      "category": "finance",
-      "name": "Einnahmen",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "ausgaben",
-      "category": "finance",
-      "name": "Ausgaben",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "sparbetrag",
@@ -3779,41 +4513,60 @@
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Geld",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "sparziele",
       "category": "finance",
       "name": "Sparziele",
       "type": "number",
-      "unit": "percent",
+      "unit": "% erreicht",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Geld",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schulden_verliehenes",
       "category": "finance",
       "name": "Schulden / Verliehenes",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Person"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "abos",
@@ -3826,9 +4579,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "spontankaeufe",
@@ -3841,24 +4599,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "kauf_bereut",
       "category": "finance",
       "name": "Kauf bereut",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Grund"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "nettovermoegen",
@@ -3869,26 +4641,40 @@
       "frequency": "quarterly",
       "priority": "extended",
       "sources": [
-        "manual"
+        "athleticos"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Berechnet"
+      "csv_capture": "Berechnet",
+      "csv_category": "Geld",
+      "input_component": "computed",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "geschenke",
       "category": "finance",
       "name": "Geschenke (gegeben / bekommen)",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "structured_form",
+      "subfields": [
+        "Wert",
+        "Text"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "verkauftes",
@@ -3901,9 +4687,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Geld",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zeit_mit_freundin",
@@ -3916,9 +4707,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "dates_unternehmungen_zu_zweit",
@@ -3931,9 +4727,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "beziehung_mein_gefuehl",
@@ -3946,24 +4747,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Soziales",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "streit",
       "category": "social",
       "name": "Streit",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "structured_form",
+      "subfields": [
+        "Thema",
+        "geklärt?"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "aufmerksamkeit_ueberraschung_gemacht",
@@ -3976,24 +4791,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "zeit_mit_freunden",
-      "category": "social",
-      "name": "Zeit mit Freunden",
-      "type": "number",
-      "unit": "h",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wen_getroffen",
@@ -4006,54 +4811,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Soziales",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "kontakt_selbst_angestossen",
       "category": "social",
       "name": "Kontakt selbst angestoßen",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "neue_leute_kennengelernt",
-      "category": "social",
-      "name": "Neue Leute kennengelernt",
-      "type": "number",
-      "unit": "count",
-      "frequency": "event",
-      "priority": "extended",
-      "sources": [
-        "manual"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Soziales",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
       ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "zeit_mit_familie",
-      "category": "social",
-      "name": "Zeit mit Familie",
-      "type": "number",
-      "unit": "h",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "jemandem_geholfen",
@@ -4066,9 +4855,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "soziale_energie_danach",
@@ -4081,9 +4875,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Soziales",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zeit_allein",
@@ -4096,114 +4895,82 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Soziales",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "geburtstage_nicht_vergessen",
       "category": "social",
       "name": "Geburtstage nicht vergessen",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "bildschirmzeit_handy",
-      "category": "digital",
-      "name": "Bildschirmzeit Handy",
-      "type": "number",
-      "unit": "h",
-      "frequency": "daily",
-      "priority": "core",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Soziales",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
       ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "zeit_je_app",
-      "category": "digital",
-      "name": "Zeit je App",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "social_media",
-      "category": "digital",
-      "name": "Social Media",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Auto"
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "entsperrungen",
       "category": "digital",
       "name": "Entsperrungen",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "benachrichtigungen",
       "category": "digital",
       "name": "Benachrichtigungen",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "erster_griff_zum_handy",
@@ -4214,101 +4981,64 @@
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "pc_zeit",
-      "category": "digital",
-      "name": "PC-Zeit",
-      "type": "number",
-      "unit": "h",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "gaming",
-      "category": "digital",
-      "name": "Gaming",
-      "type": "string",
-      "unit": "text",
-      "frequency": "daily",
-      "priority": "extended",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Auto"
-    },
-    {
-      "id": "serien_youtube",
-      "category": "digital",
-      "name": "Serien / YouTube",
-      "type": "number",
-      "unit": "min",
-      "frequency": "daily",
-      "priority": "later",
-      "sources": [
-        "manual",
-        "garmin",
-        "phone",
-        "pc_timer"
-      ],
-      "enabled": false,
-      "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "ki_nutzung",
       "category": "digital",
       "name": "KI-Nutzung",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Digital",
+      "input_component": "structured_form",
+      "subfields": [
+        "min",
+        "Zweck"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "fotos_gemacht",
       "category": "digital",
       "name": "Fotos gemacht",
-      "type": "number",
+      "type": "integer",
       "unit": "count",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "akkustand_abends",
@@ -4319,14 +5049,18 @@
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Digital",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "aufstehen_bis_haus_verlassen",
@@ -4337,14 +5071,18 @@
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Alltag",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "schulweg_wegzeit",
@@ -4355,29 +5093,38 @@
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Alltag",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "verkehrsmittel",
       "category": "productivity",
       "name": "Verkehrsmittel",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Alltag",
+      "input_component": "enum_chips",
+      "allow_custom": true,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "verspaetung_bus_bahn",
@@ -4390,24 +5137,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Alltag",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "gefahrene_kilometer",
       "category": "productivity",
       "name": "Gefahrene Kilometer",
-      "type": "string",
-      "unit": "text",
+      "type": "number",
+      "unit": "km",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Alltag",
+      "input_component": "decimal_input",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "zimmer_aufgeraeumt",
@@ -4420,9 +5177,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Alltag",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "haushalt",
@@ -4435,24 +5197,38 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Alltag",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "bett_gemacht",
       "category": "productivity",
       "name": "Bett gemacht",
       "type": "boolean",
-      "unit": "text",
+      "unit": "bool",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Alltag",
+      "input_component": "boolean_toggle",
+      "options": [
+        "Ja",
+        "Nein"
+      ],
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "waesche_gewaschen",
@@ -4465,9 +5241,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Alltag",
+      "input_component": "date_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "etwas_verloren_vergessen",
@@ -4480,9 +5261,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Alltag",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "etwas_repariert",
@@ -4495,42 +5281,56 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Alltag",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "orte_besucht",
       "category": "location",
       "name": "Orte besucht",
       "type": "string",
-      "unit": "text",
+      "unit": "location",
       "frequency": "event",
       "priority": "extended",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Orte",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "neue_orte",
       "category": "location",
       "name": "Neue Orte",
       "type": "string",
-      "unit": "text",
+      "unit": "location",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Orte",
+      "input_component": "location_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "zeit_draussen_vs_drinnen",
@@ -4543,24 +5343,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
-    },
-    {
-      "id": "reisen_ausfluege",
-      "category": "location",
-      "name": "Reisen / Ausflüge",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "extended",
-      "sources": [
-        "manual"
-      ],
-      "enabled": false,
-      "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Orte",
+      "input_component": "duration_stepper",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "musik",
@@ -4573,39 +5363,62 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Freizeit",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "filme_gesehen",
       "category": "leisure",
       "name": "Filme gesehen",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "event",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Freizeit",
+      "input_component": "structured_rating",
+      "subfields": [
+        "Titel",
+        "1–10"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "hobbyzeit",
       "category": "leisure",
       "name": "Hobbyzeit",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "daily",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Freizeit",
+      "input_component": "structured_form",
+      "subfields": [
+        "Art",
+        "min"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "events_konzerte",
@@ -4618,27 +5431,40 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Freizeit",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wetter",
       "category": "location",
       "name": "Wetter",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Umfeld",
+      "input_component": "automatic",
+      "subfields": [
+        "°C",
+        "Art"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "tageslichtdauer",
@@ -4649,44 +5475,43 @@
       "frequency": "daily",
       "priority": "later",
       "sources": [
-        "manual",
         "garmin",
         "phone",
         "pc_timer"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Auto"
+      "csv_capture": "Auto",
+      "csv_category": "Umfeld",
+      "input_component": "automatic",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "tagestyp",
       "category": "location",
       "name": "Tagestyp",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "daily",
       "priority": "core",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "1 Tipp"
-    },
-    {
-      "id": "besonderes_ereignis",
-      "category": "location",
-      "name": "Besonderes Ereignis",
-      "type": "string",
-      "unit": "text",
-      "frequency": "event",
-      "priority": "core",
-      "sources": [
-        "manual"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Umfeld",
+      "input_component": "enum_chips",
+      "options": [
+        "Schule",
+        "Frei",
+        "Ferien"
       ],
-      "enabled": false,
-      "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "tagesnote",
@@ -4699,24 +5524,34 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "1 Tipp"
+      "csv_capture": "1 Tipp",
+      "csv_category": "Rückblick",
+      "input_component": "rating_scale",
+      "allow_custom": false,
+      "comparable": true,
+      "required": false
     },
     {
       "id": "foto_des_tages",
       "category": "growth",
       "name": "Foto des Tages",
       "type": "string",
-      "unit": "text",
+      "unit": "photo",
       "frequency": "daily",
       "priority": "later",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "media_picker",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "zitat_des_tages",
@@ -4729,9 +5564,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "wochenrueckblick",
@@ -4744,9 +5584,14 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "A",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "monatsrueckblick",
@@ -4759,24 +5604,37 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "lebensbereiche_bewerten",
       "category": "growth",
       "name": "Lebensbereiche bewerten",
       "type": "string",
-      "unit": "text",
+      "unit": "structured",
       "frequency": "monthly",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "structured_rating",
+      "subfields": [
+        "1–10 je Bereich"
+      ],
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "brief_an_mein_zukunfts_ich",
@@ -4789,24 +5647,41 @@
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "C",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "text_input",
+      "allow_custom": false,
+      "comparable": false,
+      "required": false
     },
     {
       "id": "heute_nichts_getrackt",
       "category": "growth",
       "name": "Heute nichts getrackt (Grund)",
       "type": "string",
-      "unit": "text",
+      "unit": "enum",
       "frequency": "event",
       "priority": "extended",
       "sources": [
         "manual"
       ],
-      "enabled": false,
+      "enabled": true,
       "csv_prio": "B",
-      "csv_capture": "Eingabe"
+      "csv_capture": "Eingabe",
+      "csv_category": "Rückblick",
+      "input_component": "enum_chips",
+      "allow_custom": true,
+      "comparable": true,
+      "required": false,
+      "options": [
+        "Vergessen",
+        "Keine Zeit",
+        "Zu viel los",
+        "Nicht passend",
+        "Technisches Problem"
+      ]
     }
   ],
   "categories": {
@@ -4826,5 +5701,52 @@
     "location": "14 – Umgebung & Orte",
     "goals": "15 – Ziele & Erfolge"
   },
-  "imported_from": "messdaten.csv (Fabians Tracking-Liste)"
+  "imported_from": "messdaten.csv (Frequenz, Priorität und Eingabeformat als Source of Truth)",
+  "aliases": {
+    "ins_bett_zeit": "bedtime",
+    "aufwachzeit": "wake_time",
+    "schlafdauer": "sleep_duration",
+    "schlafqualitaet": "sleep_quality_subjective",
+    "erholt_beim_aufstehen": "morning_recovery",
+    "ruhepuls": "resting_hr",
+    "schritte": "steps",
+    "energie": "energy_level",
+    "krank": "sick_day",
+    "symptome": "complaints",
+    "training_gemacht": "workout_done",
+    "trainingsdauer": "workout_minutes",
+    "trainingsanstrengung": "workout_intensity_subjective",
+    "gefuehl_nach_training": "recovery_subjective",
+    "laufdistanz": "run_km",
+    "saetze_je_uebung": "training_sets",
+    "fehlstunden": "missed_lessons",
+    "hausaufgaben": "homework_done",
+    "noten": "grade",
+    "lernzeit": "study_minutes",
+    "neues_gelernt": "new_tech_learned",
+    "projektzeit": "project_minutes",
+    "ablenkungen_beim_arbeiten": "distractions",
+    "einnahmen": "income",
+    "ausgaben": "expense",
+    "fruehstueck_gegessen": "breakfast",
+    "wasser": "water_ml",
+    "gaming": "gaming_minutes",
+    "serien_youtube": "media_minutes",
+    "social_media": "social_media_minutes",
+    "zeit_mit_freunden": "friends_minutes",
+    "reisen_ausfluege": "trips",
+    "pc_zeit": "pc_minutes",
+    "bildschirmzeit_handy": "phone_minutes",
+    "zeit_je_app": "app_minutes",
+    "learned_today": "new_tech_learned",
+    "seiten_gelesen": "books_pages",
+    "zeit_mit_familie": "family_minutes",
+    "neue_leute_kennengelernt": "new_people",
+    "stimmung": "mood",
+    "energy": "energy_level",
+    "tagebucheintrag": "reflection",
+    "schlafort": "place_slept",
+    "ziel_fortschritt": "goal_progress",
+    "besonderes_ereignis": "challenges"
+  }
 }

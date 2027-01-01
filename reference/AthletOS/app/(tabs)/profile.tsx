@@ -82,6 +82,10 @@ export default function ProfileScreen() {
 
       {/* Verknüpfungen */}
       <View style={s.linkList}>
+        <LinkRow label="Strava-Archiv importieren" sub="Historische Aktivitäten aus einer CSV-Datei" onPress={() => router.push("/import")} />
+        <LinkRow label="Wochenreview" sub="Woche kurz auswerten und planen" onPress={() => router.push("/review?frequency=weekly")} />
+        <LinkRow label="Monatsreview" sub="Entwicklungen und Ziele reflektieren" onPress={() => router.push("/review?frequency=monthly")} />
+        <LinkRow label="Quartalsreview" sub="Größere Veränderungen und Prioritäten prüfen" onPress={() => router.push("/review?frequency=quarterly")} />
         <LinkRow label="Kalender" sub="Termine & Gerätekalender-Abgleich" onPress={() => router.push("/(tabs)/calendar")} />
         <LinkRow label="Alle Messwerte" sub="300+ manuelle Werte durchsuchen" onPress={() => router.push("/metrics")} />
         <LinkRow label="Heute gespeichert" sub="Vergleich mit gestern & 7 Tage" onPress={() => router.push("/today")} />

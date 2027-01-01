@@ -13,6 +13,8 @@ import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, space } from "../src/theme";
 import { useRegistry, saveCheckin } from "@personalos/core";
 import { iso } from "../src/lib/date";
+import { MetricInput } from "../src/components/MetricInput";
+import { parseMetricValue } from "../src/lib/metricValues";
 
 /**
  * Alle manuell erfassbaren Messwerte durchsuchen und für heute speichern.
@@ -23,7 +25,7 @@ export default function MetricsScreen() {
   const router = useRouter();
   const { registry } = useRegistry();
   const [query, setQuery] = useState("");
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, unknown>>({});
   const [savedCount, setSavedCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +33,7 @@ export default function MetricsScreen() {
 
   const metrics = useMemo(() => {
     const list = (registry?.metrics ?? []).filter(
-      (m) => m.enabled && m.sources.includes("manual"),
+      (m) => m.enabled && m.sources.includes("manual") && !["automatic", "computed"].includes(m.input_component ?? ""),
     );
     const q = query.trim().toLowerCase();
     const filtered = q
@@ -39,7 +41,7 @@ export default function MetricsScreen() {
           `${m.name} ${m.id} ${m.category}`.toLowerCase().includes(q),
         )
       : list;
-    return filtered.slice(0, 80);
+    return filtered;
   }, [registry, query]);
 
   async function save() {
@@ -48,16 +50,11 @@ export default function MetricsScreen() {
       if (raw === "") continue;
       const m = registry?.metrics.find((x) => x.id === metricId);
       if (!m) continue;
-      const value =
-        m.type === "boolean"
-          ? raw === "true"
-          : m.type === "number" || m.type === "integer"
-            ? Number(raw.replace(",", "."))
-            : raw;
-      if (typeof value === "number" && !Number.isFinite(value)) continue;
+      const parsed = parseMetricValue(m, raw);
+      if (parsed === null || parsed === "") continue;
       (payload[m.category] ??= []).push({
         metric: metricId,
-        value,
+        value: parsed,
         unit: m.unit,
       });
     }
@@ -117,41 +114,9 @@ export default function MetricsScreen() {
       {metrics.map((m) => (
         <View key={m.id} style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.label}>{m.name}</Text>
-            <Text style={s.unit}>
-              {m.category} · {m.unit}
-            </Text>
+            <Text style={s.unit}>{m.category} ? {m.unit}</Text>
           </View>
-          {m.type === "boolean" ? (
-            <View style={s.choices}>
-              {["Ja", "Nein"].map((label, i) => {
-                const v = i === 0 ? "true" : "false";
-                const on = values[m.id] === v;
-                return (
-                  <Pressable
-                    key={v}
-                    onPress={() =>
-                      setValues((old) => ({ ...old, [m.id]: on ? "" : v }))
-                    }
-                    style={[s.choice, on && s.choiceOn]}
-                  >
-                    <Text style={[s.choiceText, on && s.choiceTextOn]}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : (
-            <TextInput
-              value={values[m.id] ?? ""}
-              onChangeText={(v) => setValues((old) => ({ ...old, [m.id]: v }))}
-              keyboardType={m.type === "string" ? "default" : "decimal-pad"}
-              placeholder={m.unit}
-              placeholderTextColor={colors.textFaint}
-              style={s.input}
-            />
-          )}
+          <MetricInput metric={m} value={values[m.id]} onChange={(v) => setValues((old) => ({ ...old, [m.id]: v }))} />
         </View>
       ))}
 

@@ -41,14 +41,24 @@ def test_messdaten_import_complete():
             s = re.sub(r"[äöüß]", lambda m: {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}[m.group(0)], s)
             s = re.sub(r"\([^)]*\)", "", s)
             mid = re.sub(r"[^a-z0-9]+", "_", s).strip("_")
-            if mid not in ids:
+            canonical = reg.get("aliases", {}).get(mid, mid)
+            if canonical not in ids:
                 missing.append(name)
     assert not missing, f"CSV-Variablen fehlen in Registry: {missing}"
 
 
 def test_entry_validation_accepts_valid():
-    ok, err, meta = registry.validate_entry("mood", "mood", "manual", 4, "scale_1_5")
+    ok, err, meta = registry.validate_entry("mood", "mood", "manual", 7, "scale_1_10")
     assert ok and err is None and meta["priority"] == "core"
+
+
+def test_legacy_alias_resolves_to_canonical_metric():
+    reg = registry.load_registry()
+    alias, metric_id = next(iter(reg["aliases"].items()))
+    definition = next(m for m in reg["metrics"] if m["id"] == metric_id)
+    ok, err, meta = registry.validate_entry(
+        definition["category"], alias, definition["sources"][0], 1, definition["unit"])
+    assert ok and err is None and meta["id"] == metric_id
 
 
 def test_entry_validation_rejects_unknown():
@@ -71,7 +81,7 @@ def test_garmin_future_source_registered():
     """Keine nachträglichen Lücken: Garmin-Metriken sind JETZT registriert
     (priority later), auch wenn die Uhr erst im März kommt."""
     ok, err, meta = registry.validate_entry("health", "resting_hr", "garmin", 52, "bpm")
-    assert ok and meta["priority"] == "later"
+    assert ok and meta["priority"] == "core"
     ok2, _, meta2 = registry.validate_entry("sleep", "garmin_sleep_score", "garmin", 88, "count")
     assert ok2 and meta2["priority"] == "later"
 
@@ -92,10 +102,10 @@ def test_disabled_metrics_not_in_checkin():
     assert len(disabled) >= 0  # Struktur-Test: enabled-Flag existiert
     for m in reg["metrics"]:
         assert "enabled" in m, f"{m['id']} ohne enabled-Flag"
-    # core-Metriken bleiben alle manuell erfassbar (Check-in funktioniert immer)
+    # Automatic/computed values are never asked as manual input.
     core = [m for m in reg["metrics"] if m["priority"] == "core"]
-    no_manual = [m["id"] for m in core if "manual" not in m["sources"]]
-    assert not no_manual, f"core-Metriken ohne manuelle Erfassung: {no_manual}"
+    wrong_source = [m["id"] for m in core if m.get("input_component") == "automatic" and "manual" in m["sources"]]
+    assert not wrong_source, f"Automatische Kernwerte mit manueller Quelle: {wrong_source}"
 
 
 if __name__ == "__main__":
