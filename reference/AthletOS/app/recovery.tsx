@@ -1,20 +1,49 @@
-﻿import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View, TextInput, TouchableOpacity } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius, typography } from "../src/theme";
 import { Button, Card } from "../src/components/ui";
-import {
-  Eyebrow,
-  ScoreBar,
-  Banner,
-} from "../src/components/saniStyle";
-import { upsertRecovery, useDB } from '@personalos/core';
+import { Eyebrow, ScoreBar, Banner } from "../src/components/saniStyle";
+import { saveCheckin, useDB } from "@personalos/core";
+import { useEntries } from "../modules/core/api";
 import { computeRecovery } from "../src/lib/recovery";
 import { iso, addDays, fmtDate, WD } from "../src/lib/date";
 import { BarChart } from "../src/components/charts";
 
-/** 1–5 Auswahl (Sterne-Logik ohne Emoji-Font-Abhängigkeit) */
+/**
+ * Recovery Center – liest und schreibt AUSSCHLIESSLICH die gemeinsamen
+ * Messwerte (entries), dieselben wie Check-in und „Heute gespeichert“.
+ * Kein separater db.recovery-Store mehr.
+ *
+ * Metriken (Registry):
+ *  - sleepHours  → sleep_duration (h)
+ *  - sleepQuality → sleep_quality_subjective (1–5)
+ *  - fatigue      → energy_level (hier: Müdigkeit 1–5, 5 = sehr müde)
+ *  - soreness     → muskelkater (1–5)
+ *  - wellbeing    → mood (1–5)
+ */
+
+const SCALE = 5;
+
+function toScale10to5(v: unknown): number | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return undefined;
+  return Math.min(5, Math.max(1, Math.round(n / 2)));
+}
+
+function fromScale5to10(v: number): number {
+  return Math.min(10, Math.max(1, Math.round(v * 2)));
+}
+
 function ScaleRow({
   label,
   value,
@@ -34,9 +63,18 @@ function ScaleRow({
         {[1, 2, 3, 4, 5].map((v) => (
           <TouchableOpacity
             key={v}
-            onPress={() => onChange(v)}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              onChange(v);
+            }}
             activeOpacity={0.7}
-            style={[s.scaleDot, v <= value && { backgroundColor: colors.accent, borderColor: colors.accent }]}
+            style={[
+              s.scaleDot,
+              v <= value && {
+                backgroundColor: colors.accent,
+                borderColor: colors.accent,
+              },
+            ]}
           />
         ))}
       </View>
@@ -46,23 +84,46 @@ function ScaleRow({
 
 export default function RecoveryScreen() {
   const db = useDB();
+  const entries = useEntries();
   const insets = useSafeAreaInsets();
   const today = iso(new Date());
-  const existing = db.recovery?.find((r) => r.date === today);
 
-  const [sleepHours, setSleepHours] = useState(
-    existing?.sleepHours?.toString() ?? "",
+  // Werte für heute aus den gemeinsamen Messwerten (entries)
+  const todayEntries = useMemo(
+    () => entries.filter((e) => e.date === today && e.metric),
+    [entries, today],
   );
-  const [sleepQuality, setSleepQuality] = useState(existing?.sleepQuality ?? 3);
-  const [fatigue, setFatigue] = useState(existing?.fatigue ?? 2);
-  const [soreness, setSoreness] = useState(existing?.soreness ?? 1);
-  const [wellbeing, setWellbeing] = useState(existing?.wellbeing ?? 3);
+  const pick = (metric: string) =>
+    todayEntries.filter((e) => e.metric === metric).pop()?.value;
+
+  const [sleepHours, setSleepHours] = useState("");
+  const [sleepQuality, setSleepQuality] = useState(3);
+  const [fatigue, setFatigue] = useState(2);
+  const [soreness, setSoreness] = useState(1);
+  const [wellbeing, setWellbeing] = useState(3);
   const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    if (hydrated) return;
+    const sh = pick("sleep_duration");
+    if (sh !== undefined && sh !== null) setSleepHours(String(sh));
+    const sq = toScale10to5(pick("sleep_quality_subjective"));
+    if (sq) setSleepQuality(sq);
+    const en = toScale10to5(pick("energy_level"));
+    if (en) setFatigue(en);
+    const mk = toScale10to5(pick("muskelkater"));
+    if (mk) setSoreness(mk);
+    const mo = toScale10to5(pick("mood"));
+    if (mo) setWellbeing(mo);
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, today]);
 
   const draft = useMemo(
     () => ({
       date: today,
-      sleepHours: sleepHours ? Number(sleepHours) : undefined,
+      sleepHours: sleepHours ? Number(sleepHours.replace(",", ".")) : undefined,
       sleepQuality,
       fatigue,
       soreness,
@@ -80,20 +141,80 @@ export default function RecoveryScreen() {
     const out = [];
     for (let i = 6; i >= 0; i--) {
       const d = addDays(new Date(), -i);
-      const e = db.recovery?.find((r) => r.date === iso(d));
-      const s = computeRecovery(
+      const day = iso(d);
+      const dayEntries = entries.filter((e) => e.date === day);
+      const val = (metric: string) =>
+        dayEntries.filter((e) => e.metric === metric).pop()?.value;
+      const has = dayEntries.length > 0;
+      const e = has
+        ? {
+            date: day,
+            sleepHours:
+              val("sleep_duration") != null
+                ? Number(val("sleep_duration"))
+                : undefined,
+            sleepQuality: toScale10to5(val("sleep_quality_subjective")),
+            fatigue: toScale10to5(val("energy_level")),
+            soreness: toScale10to5(val("muskelkater")),
+            wellbeing: toScale10to5(val("mood")),
+          }
+        : undefined;
+      const sc = computeRecovery(
         e,
-        db.trainings.filter((t) => t.date <= iso(d)),
+        db.trainings.filter((t) => t.date <= day),
       );
-      out.push({ label: WD[d.getDay()], value: e ? s.score : 0 });
+      out.push({ label: WD[d.getDay()], value: has ? sc.score : 0 });
     }
     return out;
-  }, [db.recovery, db.trainings]);
+  }, [entries, db.trainings]);
 
-  function save() {
-    upsertRecovery(draft);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setSaved(true);
+  async function save() {
+    const payload: Record<string, any[]> = {
+      sleep: [
+        {
+          metric: "sleep_quality_subjective",
+          value: fromScale5to10(sleepQuality),
+          unit: "scale_1_10",
+        },
+      ],
+      health: [
+        {
+          metric: "energy_level",
+          value: fromScale5to10(fatigue),
+          unit: "scale_1_10",
+        },
+        {
+          metric: "muskelkater",
+          value: fromScale5to10(soreness),
+          unit: "scale_1_10",
+        },
+      ],
+      mood: [
+        {
+          metric: "mood",
+          value: fromScale5to10(wellbeing),
+          unit: "scale_1_10",
+        },
+      ],
+    };
+    if (draft.sleepHours !== undefined && Number.isFinite(draft.sleepHours)) {
+      payload.sleep.push({
+        metric: "sleep_duration",
+        value: draft.sleepHours,
+        unit: "h",
+      });
+    }
+    try {
+      await saveCheckin(today, payload);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => {},
+      );
+      setSaved(true);
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        () => {},
+      );
+    }
   }
 
   const scoreColor =
@@ -112,12 +233,12 @@ export default function RecoveryScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={s.title}>Recovery Center</Text>
+      <Text style={s.title}>Erholung</Text>
       <Text style={s.dim}>
         Tägliches Check-in. Keine Diagnose – praktische Belastungssteuerung.
+        Werte kommen aus denselben Messwerten wie im Check-in.
       </Text>
 
-      {/* Aktueller Score */}
       <View style={[s.scoreCard, { borderColor: `${scoreColor}44` }]}>
         <Eyebrow>Heutiger Erholungsscore</Eyebrow>
         <Text style={[s.scoreValue, { color: scoreColor }]}>
@@ -128,7 +249,6 @@ export default function RecoveryScreen() {
         <Text style={s.scoreAdvice}>{score.advice}</Text>
       </View>
 
-      {/* Check-in Formular */}
       <View style={s.sectionHead}>
         <Eyebrow>Check-in ({fmtDate(new Date())})</Eyebrow>
       </View>
@@ -144,8 +264,11 @@ export default function RecoveryScreen() {
           <TextInput
             style={s.input}
             value={sleepHours}
-            onChangeText={setSleepHours}
-            placeholder="7.5"
+            onChangeText={(v) => {
+              setSleepHours(v);
+              setSaved(false);
+            }}
+            placeholder="7,5"
             placeholderTextColor={colors.textFaint}
             keyboardType="decimal-pad"
           />
@@ -167,15 +290,13 @@ export default function RecoveryScreen() {
           onChange={setSoreness}
           hint="5 = stark"
         />
-        <ScaleRow
-          label="Wohlbefinden"
-          value={wellbeing}
-          onChange={setWellbeing}
+        <ScaleRow label="Stimmung" value={wellbeing} onChange={setWellbeing} />
+        <Button
+          label={saved ? "✓ Gespeichert" : "Check-in speichern"}
+          onPress={save}
         />
-        <Button label={saved ? "✓ Gespeichert" : "Check-in speichern"} onPress={save} />
       </Card>
 
-      {/* Verlauf */}
       <View style={s.sectionHead}>
         <Eyebrow>Erholungsverlauf (7 Tage)</Eyebrow>
       </View>
@@ -183,7 +304,6 @@ export default function RecoveryScreen() {
         <BarChart data={history7} color={colors.sleep} maxOverride={100} />
       </Card>
 
-      {/* Empfehlung */}
       {score.level !== "gut" && (
         <Banner
           tone={score.level === "ok" ? "warn" : "danger"}
@@ -254,5 +374,4 @@ const s = StyleSheet.create({
     borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceAlt,
   },
-  scaleHit: { width: 0, height: 0, overflow: "visible" },
 });

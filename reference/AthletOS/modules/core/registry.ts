@@ -36,6 +36,7 @@ export interface RegistryMetric {
   allow_custom?: boolean;
   comparable?: boolean;
   required?: boolean;
+  help?: string;
 }
 export interface Registry {
   version: string;

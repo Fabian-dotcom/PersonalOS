@@ -18,7 +18,16 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.health.READ_SLEEP",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_RESTING_HEART_RATE",
+        "android.permission.health.READ_HEART_RATE_VARIABILITY",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_DISTANCE",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,8 +47,8 @@
           "enableAndroid": true,
           "widgets": [
             {
-       "name": "TodayWidget",
-       "displayName": "PersonalOS Heute",
+              "name": "TodayWidget",
+              "displayName": "PersonalOS Heute",
               "description": "Schlaf, Wasser, Lernen und Check-in",
               "android": {
                 "targetCellWidth": 4,
@@ -47,7 +56,7 @@
               }
             },
             {
-       "name": "TodaySmallWidget",
+              "name": "TodaySmallWidget",
               "displayName": "PersonalOS Schlaf",
               "description": "Schlaf und Check-in",
               "android": {
@@ -58,7 +67,8 @@
           ]
         }
       ],
-      "expo-font"
+      "expo-font",
+      "react-native-health-connect"
     ],
     "updates": {
       "enabled": true,

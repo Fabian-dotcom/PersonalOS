@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -123,25 +124,78 @@ export default function TrackScreen() {
 
 function QuickSheet({ quick, entries, onClose }: { quick: Quick; entries: any[]; onClose: () => void }) {
   const [value, setValue] = useState<unknown>("");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [editMode, setEditMode] = useState(false);
+  const [moneyKind, setMoneyKind] = useState<"expense" | "income">("expense");
   const { registry } = useRegistry();
   if (!quick) return null;
-  const metricId = quick === "training" ? "workout_minutes" : quick === "water" ? "water_ml" : quick === "learning" ? "study_minutes" : "expense";
+  const metricId =
+    quick === "training" ? "workout_minutes" :
+    quick === "water" ? "water_ml" :
+    quick === "learning" ? "study_minutes" :
+    moneyKind === "income" ? "income" : "expense";
   const metric = registry?.metrics.find((item) => item.id === metricId);
-  const title = quick === "training" ? "Training" : quick === "water" ? "Wasser" : quick === "learning" ? "Lernen" : "Geld";
+  const title = quick === "training" ? "Training" : quick === "water" ? "Wasser" : quick === "learning" ? "Lernen" : moneyKind === "income" ? "Einnahme" : "Ausgabe";
+  const date = iso(new Date());
+
+  // Aktueller Stand heute (für +Wasser / +Lernen sichtbar)
+  const current = [...entries].reverse().find((entry) => entry.date === date && entry.metric === metricId);
+  const currentWaterMl =
+    quick === "water"
+      ? (current?.unit === "ml" ? Number(current.value) : current?.unit === "l" ? Number(current.value) * 1000 : Number(current?.value ?? 0)) || 0
+      : 0;
+  const currentLearning = quick === "learning" ? Number(current?.value ?? 0) || 0 : 0;
+
+  async function addWater(ml: number) {
+    const m = registry?.metrics.find((x) => x.id === "water_ml");
+    if (!m) return;
+    const next = Math.round(currentWaterMl + ml);
+    try {
+      await pushEntry({ id: `${date}:water_ml`, category: m.category, metric: m.id, value: next, unit: "ml", date, source: "manual" });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      onClose();
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+  }
+
+  async function saveMoney() {
+    const m = registry?.metrics.find((x) => x.id === metricId);
+    const n = Number(amount.replace(",", "."));
+    if (!m || !Number.isFinite(n) || n <= 0) return;
+    try {
+      await pushEntry({
+        id: `${date}:${metricId}:${Date.now()}`,
+        category: m.category,
+        metric: m.id,
+        value: Math.round(n * 100) / 100,
+        unit: "eur",
+        date,
+        source: "manual",
+        note: note.trim() || undefined,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setAmount("");
+      setNote("");
+      onClose();
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+    }
+  }
 
   async function save() {
     if (!metric || !hasMetricValue(value)) return;
-    const date = iso(new Date());
     const parsed = parseMetricValue(metric, value);
     if (parsed === null || parsed === "") return;
     try {
       if (quick === "training" && typeof parsed === "number") addTraining({ kind: "run", date, duration: parsed });
-      const current = [...entries].reverse().find((entry) => entry.date === date && entry.metric === metricId);
-      const increment = typeof parsed === "number" && (quick === "water" || quick === "learning");
-      const previous = quick === "water" && current?.unit === "ml" ? Number(current.value) / 1000 : Number(current?.value) || 0;
-      const savedValue = increment ? (Number(parsed) + previous) : parsed;
-      const id = quick === "money" || quick === "training" ? `${date}:${metricId}:${Date.now()}` : `${date}:${metricId}`;
-      await pushEntry({ id, category: metric.category, metric: metric.id, value: savedValue, unit: metric.unit, date, source: "manual" });
+      const previous = Number(current?.value) || 0;
+      const isIncrement = (quick === "water" || quick === "learning") && typeof parsed === "number";
+      const savedValue = isIncrement ? previous + parsed : parsed;
+      const savedUnit = quick === "water" ? metric.unit === "l" ? "l" : "ml" : metric.unit;
+      const id = quick === "training" ? `${date}:${metricId}:${Date.now()}` : `${date}:${metricId}`;
+      await pushEntry({ id, category: metric.category, metric: metric.id, value: savedValue, unit: savedUnit, date, source: "manual" });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setValue("");
       onClose();
@@ -155,14 +209,117 @@ function QuickSheet({ quick, entries, onClose }: { quick: Quick; entries: any[];
       <Pressable style={s.backdrop} onPress={onClose}>
         <Pressable style={[s.sheet, { paddingBottom: space.xxxl }]} onPress={() => {}}>
           <Text style={s.sheetTitle}>{title} erfassen</Text>
-          {metric ? <MetricInput metric={metric} value={value} onChange={setValue} /> : <Text style={{ color: colors.textDim }}>Registry wird geladen ?</Text>}
-          <View style={{ height: space.lg }} />
-          <Pressable disabled={!metric} style={s.saveBtn} onPress={save}>
-            <Text style={s.saveText}>Speichern</Text>
-          </Pressable>
-          <Pressable onPress={onClose} style={{ paddingVertical: space.md, alignItems: "center" }}>
-            <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Abbrechen</Text>
-          </Pressable>
+
+          {quick === "water" ? (
+            <>
+              <View style={s.currentBox}>
+                <Text style={s.currentLabel}>Heute gespeichert</Text>
+                <Text style={s.currentValue}>{formatVolume(currentWaterMl)}</Text>
+              </View>
+              {!editMode ? (
+                <>
+                  <View style={{ flexDirection: "row", gap: space.sm, marginTop: space.sm }}>
+                    <Pressable style={s.quickAdd} onPress={() => addWater(250)}>
+                      <Text style={s.quickAddText}>+ Glas (250 ml)</Text>
+                    </Pressable>
+                    <Pressable style={s.quickAdd} onPress={() => addWater(50)}>
+                      <Text style={s.quickAddText}>+ 50 ml</Text>
+                    </Pressable>
+                  </View>
+                  <Pressable onPress={() => setEditMode(true)} style={{ alignItems: "center", paddingVertical: space.md }}>
+                    <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Stand bearbeiten (Gesamtmenge in ml)</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text style={{ color: colors.textDim, fontFamily: fonts.regular, fontSize: 13, marginTop: space.sm }}>Gesamtmenge heute in ml</Text>
+                  <TextInput
+                    value={String(value ?? "")}
+                    onChangeText={setValue}
+                    keyboardType="number-pad"
+                    placeholder={String(Math.round(currentWaterMl))}
+                    placeholderTextColor={colors.textFaint}
+                    style={s.input}
+                  />
+                  <Pressable
+                    style={s.saveBtn}
+                    onPress={async () => {
+                      const m = registry?.metrics.find((x) => x.id === "water_ml");
+                      const n = Number(String(value ?? "").replace(",", "."));
+                      if (!m || !Number.isFinite(n)) return;
+                      await pushEntry({ id: `${date}:water_ml`, category: m.category, metric: m.id, value: Math.round(n), unit: "ml", date, source: "manual" });
+                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                      setValue("");
+                      setEditMode(false);
+                      onClose();
+                    }}
+                  >
+                    <Text style={s.saveText}>Speichern</Text>
+                  </Pressable>
+                  <Pressable onPress={() => { setEditMode(false); setValue(""); }} style={{ alignItems: "center", paddingVertical: space.md }}>
+                    <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Abbrechen</Text>
+                  </Pressable>
+                </>
+              )}
+            </>
+          ) : quick === "money" ? (
+            <>
+              <View style={{ flexDirection: "row", gap: space.sm, marginBottom: space.sm }}>
+                {(["expense", "income"] as const).map((kind) => {
+                  const on = moneyKind === kind;
+                  return (
+                    <Pressable key={kind} onPress={() => setMoneyKind(kind)} style={[s.kindChip, on && s.kindChipOn]}>
+                      <Text style={[s.kindChipText, on && s.kindChipTextOn]}>
+                        {kind === "expense" ? "Ausgabe" : "Einnahme"}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={{ color: colors.textDim, fontFamily: fonts.regular, fontSize: 13 }}>Betrag in Euro</Text>
+              <TextInput
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                placeholder="z. B. 12,50"
+                placeholderTextColor={colors.textFaint}
+                style={s.input}
+              />
+              <Text style={{ color: colors.textDim, fontFamily: fonts.regular, fontSize: 13, marginTop: space.sm }}>
+                {moneyKind === "income" ? "Quelle (optional)" : "Kategorie (optional)"}
+              </Text>
+              <TextInput
+                value={note}
+                onChangeText={setNote}
+                placeholder={moneyKind === "income" ? "z. B. Taschengeld" : "z. B. Essen"}
+                placeholderTextColor={colors.textFaint}
+                style={s.input}
+              />
+              <View style={{ height: space.lg }} />
+              <Pressable style={s.saveBtn} onPress={saveMoney}>
+                <Text style={s.saveText}>Speichern</Text>
+              </Pressable>
+              <Pressable onPress={onClose} style={{ paddingVertical: space.md, alignItems: "center" }}>
+                <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Abbrechen</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              {quick === "learning" ? (
+                <Text style={{ color: colors.textDim, fontFamily: fonts.regular, fontSize: 13 }}>
+                  Heute gespeichert: {Math.round(currentLearning)} min
+                </Text>
+              ) : null}
+              {metric ? <MetricInput metric={metric} value={value} onChange={setValue} /> : <Text style={{ color: colors.textDim }}>Registry wird geladen …</Text>}
+              <View style={{ height: space.lg }} />
+              <Pressable disabled={!metric} style={s.saveBtn} onPress={save}>
+                <Text style={s.saveText}>{quick === "learning" ? "Hinzufügen" : "Speichern"}</Text>
+              </Pressable>
+              <Pressable onPress={onClose} style={{ paddingVertical: space.md, alignItems: "center" }}>
+                <Text style={{ color: colors.textDim, fontFamily: fonts.medium }}>Abbrechen</Text>
+              </Pressable>
+            </>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -240,4 +397,14 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   saveText: { color: colors.onAccent, fontSize: 16, fontFamily: fonts.semibold },
+  currentBox: { backgroundColor: colors.card, borderRadius: radius.md, padding: space.md, gap: 2 },
+  currentLabel: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  currentValue: { fontFamily: fonts.num, fontSize: 34, color: colors.text },
+  quickAdd: { flex: 1, height: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" },
+  quickAddText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  kindChip: { flex: 1, height: 40, borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" },
+  kindChipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  kindChipText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textDim },
+  kindChipTextOn: { color: colors.onAccent },
+  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.md, fontSize: 16, fontFamily: fonts.regular, color: colors.text },
 });

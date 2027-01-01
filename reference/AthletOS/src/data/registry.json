@@ -1578,9 +1578,9 @@
     {
       "id": "goal_progress",
       "category": "goals",
-      "name": "Ziel-Fortschritt",
-      "type": "number",
-      "unit": "percent",
+      "name": "Wie weit bin ich meinem Wochenziel näher gekommen?",
+      "type": "integer",
+      "unit": "scale_1_10",
       "frequency": "weekly",
       "priority": "core",
       "sources": [
@@ -1590,10 +1590,11 @@
       "csv_capture": "Eingabe",
       "csv_prio": "A",
       "csv_category": "Erfolg",
-      "input_component": "decimal_input",
+      "input_component": "rating_scale",
       "allow_custom": false,
       "comparable": true,
-      "required": false
+      "required": false,
+      "help": "1 = kaum/gar nicht, 5 = in der Mitte, 10 = Ziel voll erreicht"
     },
     {
       "id": "goal_achieved",
@@ -4739,7 +4740,7 @@
     {
       "id": "beziehung_mein_gefuehl",
       "category": "social",
-      "name": "Beziehung: mein Gefühl",
+      "name": "Wie zufrieden war ich mit meiner Beziehung diese Woche?",
       "type": "integer",
       "unit": "scale_1_10",
       "frequency": "weekly",
@@ -4754,7 +4755,8 @@
       "input_component": "rating_scale",
       "allow_custom": false,
       "comparable": true,
-      "required": false
+      "required": false,
+      "help": "1 = sehr unzufrieden, 5 = in der Mitte, 10 = sehr zufrieden"
     },
     {
       "id": "streit",

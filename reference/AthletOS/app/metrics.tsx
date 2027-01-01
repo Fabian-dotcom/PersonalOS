@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -11,29 +11,37 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { colors, fonts, radius, space } from "../src/theme";
-import { useRegistry, saveCheckin } from "@personalos/core";
+import { useEntries, useRegistry, saveCheckin } from "@personalos/core";
 import { iso } from "../src/lib/date";
 import { MetricInput } from "../src/components/MetricInput";
-import { parseMetricValue } from "../src/lib/metricValues";
+import { SleepInput } from "../src/components/SleepInput";
+import { parseMetricValue, parseStoredValue } from "../src/lib/metricValues";
+import { nightDuration } from "../src/lib/sleep";
 
 /**
- * Alle manuell erfassbaren Messwerte durchsuchen und für heute speichern.
- * Ersetzt die frühere „Alle manuellen Messwerte durchsuchen"-Ansicht im Check-in.
+ * Alle manuell erfassbaren Messwerte durchsuchen und für einen Tag speichern.
+ * Dieselben Werte, die im Check-in erfasst werden, erscheinen hier vorab
+ * gefüllt – eine gemeinsame Speicherquelle (entries), kein getrennter Store.
  */
 export default function MetricsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { registry } = useRegistry();
+  const entries = useEntries();
+  const [date, setDate] = useState(iso(new Date()));
   const [query, setQuery] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const [sleepBed, setSleepBed] = useState("23:00");
+  const [sleepWake, setSleepWake] = useState("07:00");
   const [savedCount, setSavedCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const today = iso(new Date());
-
   const metrics = useMemo(() => {
     const list = (registry?.metrics ?? []).filter(
-      (m) => m.enabled && m.sources.includes("manual") && !["automatic", "computed"].includes(m.input_component ?? ""),
+      (m) =>
+        m.enabled &&
+        m.sources.includes("manual") &&
+        !["automatic", "computed"].includes(m.input_component ?? ""),
     );
     const q = query.trim().toLowerCase();
     const filtered = q
@@ -44,10 +52,25 @@ export default function MetricsScreen() {
     return filtered;
   }, [registry, query]);
 
+  // Gespeicherte Werte des gewählten Tages vorab füllen (Check-in + hier sind dieselben).
+  useEffect(() => {
+    const next: Record<string, unknown> = {};
+    for (const e of entries) {
+      if (e.date !== date || e.source !== "manual" || !e.metric) continue;
+      next[e.metric] = parseStoredValue(e.value);
+    }
+    setValues(next);
+    if (typeof next.bedtime === "string") setSleepBed(next.bedtime);
+    if (typeof next.wake_time === "string") setSleepWake(next.wake_time);
+  }, [entries, date]);
+
+  const duration = nightDuration({ bedtime: sleepBed, wake: sleepWake });
+
   async function save() {
+    setError(null);
     const payload: Record<string, any[]> = {};
     for (const [metricId, raw] of Object.entries(values)) {
-      if (raw === "") continue;
+      if (raw === "" || raw === undefined) continue;
       const m = registry?.metrics.find((x) => x.id === metricId);
       if (!m) continue;
       const parsed = parseMetricValue(m, raw);
@@ -58,6 +81,16 @@ export default function MetricsScreen() {
         unit: m.unit,
       });
     }
+    // Schlafwerte kommen aus der gemeinsamen Schlaf-Eingabe (Dauer berechnet).
+    payload.sleep = [
+      { metric: "bedtime", value: sleepBed, unit: "time" },
+      { metric: "wake_time", value: sleepWake, unit: "time" },
+      {
+        metric: "sleep_duration",
+        value: Math.round((duration.minutes / 60) * 100) / 100,
+        unit: "h",
+      },
+    ];
     const count = Object.values(payload).reduce(
       (n, list) => n + list.length,
       0,
@@ -67,10 +100,8 @@ export default function MetricsScreen() {
       return;
     }
     try {
-      await saveCheckin(today, payload);
+      await saveCheckin(date, payload);
       setSavedCount(count);
-      setError(null);
-      setValues({});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
         () => {},
       );
@@ -97,26 +128,62 @@ export default function MetricsScreen() {
         <Text style={s.h1}>Durchsuchen</Text>
       </View>
 
+      <View>
+        <Text style={s.fieldLabel}>Tag</Text>
+        <TextInput
+          value={date}
+          onChangeText={setDate}
+          placeholder="JJJJ-MM-TT"
+          placeholderTextColor={colors.textFaint}
+          style={s.search}
+        />
+      </View>
+
+      {"sleep" in (registry?.categories ?? {}) ? (
+        <View style={s.sleepBox}>
+          <Text style={s.kicker}>Schlaf</Text>
+          <SleepInput
+            date={date}
+            bedtime={sleepBed}
+            wake={sleepWake}
+            onChange={(patch) => {
+              if (patch.date !== undefined) setDate(patch.date);
+              if (patch.bedtime !== undefined) setSleepBed(patch.bedtime);
+              if (patch.wake !== undefined) setSleepWake(patch.wake);
+            }}
+          />
+        </View>
+      ) : null}
+
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Metrik suchen (z. B. Schlaf, Wasser, Stimmung)"
+        placeholder="Metrik suchen (z. B. Wasser, Stimmung, Gewicht)"
         placeholderTextColor={colors.textFaint}
         style={s.search}
       />
 
       <Text style={s.count}>
         {registry
-          ? `${metrics.length} von ${registry.metrics.filter((m) => m.enabled && m.sources.includes("manual")).length} manuellen Werten`
+          ? `${metrics.length} von ${registry.metrics.filter((m) => m.enabled && m.sources.includes("manual")).length} manuellen Werten · gespeicherte Werte sind vorab gefüllt`
           : "Registry wird geladen …"}
       </Text>
 
       {metrics.map((m) => (
         <View key={m.id} style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.unit}>{m.name} · {m.unit}</Text>
+            <Text style={s.label}>{m.name}</Text>
+            <Text style={s.unit}>
+              {m.category} · {m.unit}
+            </Text>
           </View>
-          <MetricInput metric={m} value={values[m.id]} onChange={(v) => setValues((old) => ({ ...old, [m.id]: v }))} />
+          <View style={{ flex: 1.4 }}>
+            <MetricInput
+              metric={m}
+              value={values[m.id]}
+              onChange={(v) => setValues((old) => ({ ...old, [m.id]: v }))}
+            />
+          </View>
         </View>
       ))}
 
@@ -127,7 +194,9 @@ export default function MetricsScreen() {
       ) : null}
       {savedCount !== null ? (
         <View style={s.savedBox}>
-          <Text style={s.savedText}>✓ {savedCount} Werte gespeichert</Text>
+          <Text style={s.savedText}>
+            ✓ {savedCount} Werte für {date} gespeichert
+          </Text>
         </View>
       ) : null}
 
@@ -135,8 +204,8 @@ export default function MetricsScreen() {
         <Text style={s.saveText}>Werte speichern</Text>
       </Pressable>
       <Text style={s.note}>
-        Automatisch erfassbare Messwerte werden nicht abgefragt. Du kannst jeden
-        Wert einzeln ausfüllen.
+        Automatisch erfassbare Messwerte werden nicht abgefragt. Was du hier
+        oder im Check-in speicherst, erscheint in „Heute gespeichert“.
       </Text>
     </ScrollView>
   );
@@ -161,6 +230,18 @@ const s = StyleSheet.create({
     fontFamily: fonts.bold,
     color: colors.text,
     marginTop: 4,
+  },
+  sleepBox: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.sm,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontFamily: fonts.medium,
+    color: colors.textDim,
+    marginBottom: space.xs,
   },
   search: {
     borderWidth: 1,
@@ -188,29 +269,6 @@ const s = StyleSheet.create({
     color: colors.textDim,
     marginTop: 2,
   },
-  input: {
-    minWidth: 88,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.sm,
-    fontSize: 15,
-    fontFamily: fonts.regular,
-    color: colors.text,
-    textAlign: "right",
-  },
-  choices: { flexDirection: "row", gap: space.sm },
-  choice: {
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  choiceOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  choiceText: { fontSize: 14, fontFamily: fonts.medium, color: colors.textDim },
-  choiceTextOn: { color: colors.onAccent },
   errorBox: {
     borderRadius: radius.md,
     backgroundColor: colors.dangerSoft,

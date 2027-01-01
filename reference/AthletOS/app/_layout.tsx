@@ -29,6 +29,8 @@ import TodayWidget, {
 } from "../src/widgets/TodayWidget";
 import { dayValues, formatHours, formatWater } from "../src/lib/todayStats";
 import { iso } from "../src/lib/date";
+import { syncGarminHealth } from "../src/lib/garminSync";
+import * as Updates from "expo-updates";
 
 /**
  * Root-Layout: Stack über der Tab-Navigation.
@@ -63,6 +65,8 @@ export default function RootLayout() {
     void (async () => {
       await initSync(); // PersonalOS: erst Cache laden und pullen
       await initImports(); // danach Garmin-Batches und lokale Entries abgleichen
+      // Automatische Garmin-Übernahme über Health Connect (höchstens 1×/Stunde).
+      await syncGarminHealth().catch(() => {});
     })();
     initRegistry(); // Data Registry: cached, dann Server-Update
     const unregister = registerPersistence(); // lokaler Flush bei Hintergrund
@@ -78,6 +82,17 @@ export default function RootLayout() {
       // Schriften sind bereit – nichts weiter zu tun.
     }
   }, [fontsLoaded, fontError]);
+
+  // OTA-Update: still im Hintergrund prüfen und beim nächsten Start aktivieren.
+  useEffect(() => {
+    if (!Updates.isEnabled) return;
+    (async () => {
+      try {
+        const res = await Updates.checkForUpdateAsync();
+        if (res.isAvailable) await Updates.fetchUpdateAsync();
+      } catch { /* offline oder kein Kanal */ }
+    })();
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => syncNotifications(db), 2500);

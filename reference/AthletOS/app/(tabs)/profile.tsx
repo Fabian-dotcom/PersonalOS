@@ -20,6 +20,8 @@ import { APP_VERSION } from "../../src/lib/version";
 import { useEntries } from "../../modules/core/api";
 import { daySummary, formatSleep, formatVolume } from "../../src/lib/todayValues";
 import * as Haptics from "expo-haptics";
+import { lastGarminSync, syncGarminHealth } from "../../src/lib/garminSync";
+import { getHealthConnectStatus, requestHealthPermissions } from "../../src/lib/healthConnect";
 
 const SLOTS: {
   key: "breakfast" | "lunch" | "dinner" | "snack";
@@ -40,6 +42,42 @@ export default function ProfileScreen() {
   const today = iso(new Date());
   const [mealOpen, setMealOpen] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [garminStatus, setGarminStatus] = useState<string>("wird geprüft …");
+  const [garminBusy, setGarminBusy] = useState(false);
+
+  React.useEffect(() => {
+    refreshGarmin();
+  }, []);
+
+  async function refreshGarmin() {
+    const status = await getHealthConnectStatus();
+    const last = await lastGarminSync();
+    const time = last ? new Date(last).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : null;
+    if (status === "unavailable") setGarminStatus("Health Connect nicht verfügbar (Android 14+ / Health Connect App).");
+    else if (status === "needs-permission") setGarminStatus("Noch nicht verbunden – Berechtigung erforderlich.");
+    else setGarminStatus(last ? `Verbunden · zuletzt synchronisiert ${time}` : "Verbunden · noch kein Sync");
+  }
+
+  async function connectAndSyncGarmin() {
+    if (garminBusy) return;
+    setGarminBusy(true);
+    try {
+      const granted = await requestHealthPermissions();
+      if (!granted) {
+        setGarminStatus("Berechtigung nicht erteilt.");
+        return;
+      }
+      const res = await syncGarminHealth(true);
+      if (res.ok) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        setGarminStatus(res.written > 0 ? `Synchronisiert: ${res.days} Tage, ${res.written} Werte übernommen.` : "Verbunden – keine neuen Daten von Garmin gefunden.");
+      } else {
+        setGarminStatus(res.reason === "needs-permission" ? "Berechtigung fehlt." : "Synchronisierung fehlgeschlagen.");
+      }
+    } finally {
+      setGarminBusy(false);
+    }
+  }
 
   const todayMeals = db.meals.filter((m) => m.date === today);
   // Schlaf kommt ausschließlich aus den gespeicherten Messwerten (entries),
@@ -48,21 +86,22 @@ export default function ProfileScreen() {
 
   async function checkUpdate() {
     if (!Updates.isEnabled) {
-      setUpdateMsg("Updates sind in dieser Installation nicht aktiv.");
+      setUpdateMsg("Updates sind in dieser Installation nicht aktiv (nur Development-Builds). Ein neuer Build nötig.");
       return;
     }
     try {
       setUpdateMsg("Suche nach Update …");
       const result = await Updates.checkForUpdateAsync();
       if (!result.isAvailable) {
-        setUpdateMsg("Du bist auf dem neuesten Stand.");
+        setUpdateMsg(`Du bist auf dem neuesten Stand (Kanal: ${Updates.channel ?? "—"}).`);
         return;
       }
+      setUpdateMsg("Update gefunden – wird geladen …");
       await Updates.fetchUpdateAsync();
-      setUpdateMsg("Update geladen – App wird neu gestartet.");
+      setUpdateMsg("Update geladen – App startet neu.");
       await Updates.reloadAsync();
-    } catch {
-      setUpdateMsg("Update-Prüfung gerade nicht möglich.");
+    } catch (e) {
+      setUpdateMsg(`Update-Prüfung gerade nicht möglich. ${e instanceof Error ? e.message : ""}`.trim());
     }
   }
 
@@ -96,9 +135,20 @@ export default function ProfileScreen() {
         <NavRow label="Alle Messwerte" sub="Registry durchsuchen und nachtragen" onPress={() => router.push("/metrics")} />
         <NavRow label="Heute gespeichert" sub="Vergleich mit gestern und 7 Tage" onPress={() => router.push("/today")} />
         <NavRow label="Strava-Archiv (CSV)" sub="Historische Aktivitäten aus dem Datei-Export" onPress={() => router.push("/import")} />
-        <NavRow label="Garmin importieren" sub="Tageswerte als JSON einlesen" onPress={() => router.push("/ai-coach")} />
-        <NavRow label="Export & KI-Kontext" sub="Daten exportieren, Planversionen" onPress={() => router.push("/ai-coach")} />
+        <NavRow label="Export & KI-Kontext" sub="Daten exportieren, ChatGPT-Vorlagen" onPress={() => router.push("/ai-coach")} />
       </NavGroup>
+
+      {/* Garmin (automatisch über Health Connect) */}
+      <View style={s.garminCard}>
+        <Text style={s.h2}>Garmin</Text>
+        <Text style={s.dim}>
+          Schlaf, Schritte, Ruhepuls, HRV und Training werden automatisch über Health Connect übernommen. Garmin Connect muss dafür mit Health Connect verbunden sein (Garmin Connect → Einstellungen → Health Connect).
+        </Text>
+        <Text style={s.garminStatus}>{garminStatus}</Text>
+        <Pressable style={s.garminBtn} onPress={connectAndSyncGarmin} disabled={garminBusy}>
+          <Text style={s.garminBtnText}>{garminBusy ? "Synchronisiert …" : "Mit Health Connect verbinden / jetzt synchronisieren"}</Text>
+        </Pressable>
+      </View>
 
       <NavGroup title="Weitere Bereiche">
         <NavRow label="Kalender" sub="Termine und Gerätekalender-Abgleich" onPress={() => router.push("/(tabs)/calendar")} />
@@ -390,6 +440,10 @@ const s = StyleSheet.create({
   kicker: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
   h1: { fontSize: 28, fontFamily: fonts.bold, color: colors.text, marginTop: 4 },
   h2: { fontSize: 16, fontFamily: fonts.semibold, color: colors.text, marginBottom: space.sm },
+  garminCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  garminStatus: { fontSize: 13, fontFamily: fonts.medium, color: colors.text },
+  garminBtn: { height: 44, borderRadius: radius.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  garminBtnText: { color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 13 },
   groupTitle: { fontSize: 12, fontFamily: fonts.semibold, color: colors.textDim, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: space.xs },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.sm },
   goalCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg },

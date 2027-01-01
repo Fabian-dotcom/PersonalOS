@@ -9,6 +9,7 @@ import {
   Modal,
   Pressable,
   Share,
+  Clipboard,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius, typography } from "../src/theme";
@@ -43,6 +44,7 @@ import {
   cachedGarmin,
 } from "../src/lib/garmin";
 import { CATEGORIES, AppEvent } from "../src/lib/types";
+import { AI_TEMPLATES, templatesAsText } from "../src/lib/aiTemplates";
 import {
   fmtTime,
   fromISODatetime,
@@ -50,13 +52,14 @@ import {
   iso,
 } from "../src/lib/date";
 
-type Tab = "export" | "import" | "history";
+type Tab = "export" | "import" | "history" | "templates";
 
 export default function AICoachScreen() {
   const db = useDB();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>("export");
   const [selected, setSelected] = useState<Set<ExportType>>(new Set());
+  // Export-Share
   const [shareText, setShareText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -140,6 +143,15 @@ export default function AICoachScreen() {
     try {
       await Share.share({ message: text });
     } catch {}
+  }
+
+  async function copyTemplate(tpl: (typeof AI_TEMPLATES)[number]) {
+    try {
+      Clipboard.setString(tpl.prompt);
+      setNotice(`Vorlage „${tpl.title}“ in die Zwischenablage kopiert.`);
+    } catch {
+      setNotice("Kopieren nicht möglich – nutze „Teilen“.");
+    }
   }
 
   /* ---------- Import-Flow ---------- */
@@ -313,6 +325,7 @@ export default function AICoachScreen() {
     { key: "export", label: "Export" },
     { key: "import", label: "Import" },
     { key: "history", label: "Historie" },
+    { key: "templates", label: "Vorlagen" },
   ];
 
   return (
@@ -354,6 +367,38 @@ export default function AICoachScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* ============ VORLAGEN ============ */}
+      {tab === "templates" && (
+        <>
+          <Text style={s.dim}>
+            Fertige Prompts für ChatGPT & Co. Jede Vorlage enthält das genaue JSON-Layout, das PersonalOS beim Import erwartet. Antippen kopiert den Prompt in die Zwischenablage, „Teilen“ öffnet das Teilen-Menü.
+          </Text>
+          {AI_TEMPLATES.map((tpl) => (
+            <TouchableOpacity
+              key={tpl.id}
+              style={s.templateRow}
+              onPress={() => copyTemplate(tpl)}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={s.exportLabel}>{tpl.title}</Text>
+                <Text style={s.dimSmall}>{tpl.hint}</Text>
+              </View>
+              <TouchableOpacity
+                style={s.templateShare}
+                onPress={() => share(tpl.prompt)}
+              >
+                <Text style={s.templateShareText}>Teilen</Text>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          ))}
+          <Button
+            label="Alle Vorlagen teilen"
+            variant="ghost"
+            onPress={() => share(templatesAsText())}
+          />
+        </>
+      )}
 
       {/* ============ EXPORT ============ */}
       {tab === "export" && (
@@ -715,14 +760,22 @@ export default function AICoachScreen() {
         onRequestClose={() => setShareText(null)}
       >
         <Pressable style={s.modalBackdrop} onPress={() => setShareText(null)}>
-          <Pressable style={s.modalSheet} onPress={() => {}}>
+          <Pressable style={[s.modalSheet, { maxHeight: "88%" }]} onPress={() => {}}>
             <Text style={s.modalTitle}>Export Vorschau</Text>
-            <TextInput
-              style={[s.jsonBox, { minHeight: 220 }]}
-              value={shareText ?? ""}
-              editable={false}
-              multiline
-            />
+            <ScrollView
+              style={{ maxHeight: 320 }}
+              contentContainerStyle={{ paddingBottom: spacing(1) }}
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+            >
+              <TextInput
+                style={[s.jsonBox, { minHeight: 220 }]}
+                value={shareText ?? ""}
+                editable={false}
+                multiline
+                scrollEnabled
+              />
+            </ScrollView>
             <Button
               label="Teilen (Share Sheet)"
               onPress={() => share(shareText!)}
@@ -780,6 +833,24 @@ const s = StyleSheet.create({
     padding: spacing(3.5),
   },
   exportLabel: { color: colors.text, fontWeight: "600", fontSize: 14 },
+  templateRow: {
+    flexDirection: "row",
+    gap: spacing(3),
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing(3.5),
+  },
+  templateShare: {
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    paddingHorizontal: spacing(3),
+    paddingVertical: spacing(1.5),
+  },
+  templateShareText: { color: colors.accent, fontWeight: "700", fontSize: 12 },
   jsonBox: {
     backgroundColor: colors.surface,
     borderWidth: 1,

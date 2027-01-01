@@ -12,6 +12,7 @@ export type MetricInputDefinition = {
   options?: string[];
   subfields?: string[];
   allow_custom?: boolean;
+  help?: string;
 };
 
 export function TimeStepper({ label, value, onChange }: { label?: string; value: string; onChange: (value: string) => void }) {
@@ -50,6 +51,15 @@ function formatDate(value: Date) {
 }
 
 export function MetricInput({ metric, value, onChange }: { metric: MetricInputDefinition; value: unknown; onChange: (value: unknown) => void }) {
+  return (
+    <View style={{ gap: space.xs }}>
+      {metric.help ? <Text style={s.help}>{metric.help}</Text> : null}
+      <MetricInputBody metric={metric} value={value} onChange={onChange} />
+    </View>
+  );
+}
+
+function MetricInputBody({ metric, value, onChange }: { metric: MetricInputDefinition; value: unknown; onChange: (value: unknown) => void }) {
   const component = metric.input_component ?? defaultComponent(metric);
   const [custom, setCustom] = useState(false);
   const stringValue = typeof value === "string" ? value : value == null ? "" : String(value);
@@ -103,7 +113,7 @@ function defaultComponent(metric: MetricInputDefinition) {
 }
 
 const s = StyleSheet.create({
-  block: { gap: space.sm }, label: { color: colors.text, fontFamily: fonts.medium, fontSize: 14 }, fieldLabel: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 12, marginBottom: space.xs }, dateButton: { minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: space.md, justifyContent: "center" }, dateText: { color: colors.text, fontFamily: fonts.regular, fontSize: 15 },
+  block: { gap: space.sm }, help: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 }, label: { color: colors.text, fontFamily: fonts.medium, fontSize: 14 }, fieldLabel: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 12, marginBottom: space.xs }, dateButton: { minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: space.md, justifyContent: "center" }, dateText: { color: colors.text, fontFamily: fonts.regular, fontSize: 15 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.xs }, choice: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.full, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center" }, compactChoice: { minWidth: 34, paddingHorizontal: space.sm, minHeight: 38 }, choiceActive: { backgroundColor: colors.accent, borderColor: colors.accent }, choiceText: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 13 }, choiceTextActive: { color: colors.onAccent },
   inputRow: { flexDirection: "row", alignItems: "center", gap: space.sm }, input: { minHeight: 46, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: space.md, color: colors.text, fontFamily: fonts.regular, fontSize: 15 }, inputValue: { flex: 1 }, unit: { minWidth: 36, color: colors.textDim, fontFamily: fonts.medium, fontSize: 13 }, hint: { color: colors.textDim, fontSize: 11, fontFamily: fonts.regular },
   timeWrap: { gap: space.sm }, timeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, time: { fontSize: 36, fontFamily: fonts.num, color: colors.text, fontVariant: ["tabular-nums"] }, step: { minHeight: 40, borderRadius: radius.full, backgroundColor: colors.card, paddingHorizontal: space.md, alignItems: "center", justifyContent: "center" }, stepText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 }, ratingBlock: { marginTop: space.sm }, readonly: { borderWidth: 1, borderColor: colors.border, padding: space.md, borderRadius: radius.md }, readonlyText: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 13 },
