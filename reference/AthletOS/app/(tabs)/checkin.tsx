@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius, space } from "../../src/theme";
@@ -30,6 +31,8 @@ export default function CheckinScreen() {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [hydrated, setHydrated] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (hydrated || !metrics.length) return;
@@ -62,16 +65,28 @@ export default function CheckinScreen() {
     if (!Object.keys(payload).length) {
       await AsyncStorage.setItem(`personalos.review.done.daily.${today}`, new Date().toISOString());
       await AsyncStorage.removeItem(draftKey);
-      Alert.alert("Check-in abgeschlossen", "Du kannst fehlende Werte sp?ter jederzeit nachtragen.", [{ text: "Heute ansehen", onPress: () => router.push("/today") }]);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      Alert.alert("Check-in abgeschlossen", "Du kannst fehlende Werte später jederzeit nachtragen.", [{ text: "Heute ansehen", onPress: () => router.push("/today") }]);
       return;
     }
     setSaving(true);
+    setSaveError(null);
     try {
       await saveCheckin(today, payload);
       await AsyncStorage.setItem(`personalos.review.done.daily.${today}`, new Date().toISOString());
       await AsyncStorage.removeItem(draftKey);
-      Alert.alert("Gespeichert", `${recorded} von ${metrics.length} Werten erfasst.`, [{ text: "Heute ansehen", onPress: () => router.push("/today") }, { text: "Weiter bearbeiten" }]);
-    } catch { Alert.alert("Speichern fehlgeschlagen", "Deine Eingaben sind als Entwurf auf dem Handy gespeichert. Bitte versuche es erneut."); }
+      const now = new Date();
+      setSavedAt(now);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      Alert.alert(
+        "Gespeichert",
+        `${recorded} von ${metrics.length} Werten · um ${now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} auf dem Handy gespeichert und in „Heute gespeichert“ sichtbar.`,
+        [{ text: "Heute ansehen", onPress: () => router.push("/today") }, { text: "Weiter bearbeiten" }],
+      );
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      setSaveError("Speichern fehlgeschlagen – deine Eingaben bleiben als Entwurf auf dem Handy gespeichert. Bitte erneut versuchen.");
+    }
     finally { setSaving(false); }
   }
 
@@ -82,9 +97,18 @@ export default function CheckinScreen() {
     <View style={s.tabs}>{parts.map((item) => <Pressable key={item} onPress={() => setPart(item)} style={[s.tab, part === item && s.tabOn]}><Text style={[s.tabText, part === item && s.tabTextOn]}>{item}</Text></Pressable>)}</View>
     {visible.map((metric) => <View key={metric.id} style={s.field}><Text style={s.category}>{metric.categoryLabel}</Text><MetricInput metric={metric} value={values[metric.id]} onChange={(value) => setValues((old) => ({ ...old, [metric.id]: value }))} /></View>)}
     {!visible.length ? <Text style={s.empty}>Für diesen Abschnitt sind keine täglichen Kernwerte vorgesehen.</Text> : null}
-    <View style={s.actions}><Pressable onPress={() => part === "Abend" ? save() : setPart(parts[parts.indexOf(part) + 1])} style={s.skip}><Text style={s.skipText}>{part === "Abend" ? "Tag abschlie?en" : "Weiter zum n?chsten Abschnitt"}</Text></Pressable><Pressable disabled={saving} onPress={save} style={s.save}><Text style={s.saveText}>{saving ? "Speichert ?" : "Check-in speichern"}</Text></Pressable></View>
+    {savedAt ? (
+      <Pressable onPress={() => router.push("/today")} style={s.savedBox}>
+        <Text style={s.savedText}>✓ Gespeichert um {savedAt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</Text>
+        <Text style={s.savedSub}>{recorded} Werte · auf dem Handy gespeichert · Ansehen</Text>
+      </Pressable>
+    ) : null}
+    {saveError ? (
+      <View style={s.errorBox}><Text style={s.errorText}>{saveError}</Text></View>
+    ) : null}
+    <View style={s.actions}><Pressable onPress={() => part === "Abend" ? save() : setPart(parts[parts.indexOf(part) + 1])} style={s.skip}><Text style={s.skipText}>{part === "Abend" ? "Tag abschließen" : "Weiter zum nächsten Abschnitt"}</Text></Pressable><Pressable disabled={saving} onPress={save} style={s.save}><Text style={s.saveText}>{saving ? "Speichert …" : "Check-in speichern"}</Text></Pressable></View>
     <Pressable onPress={() => router.push("/metrics")}><Text style={s.all}>Einzelnen anderen Messwert erfassen →</Text></Pressable>
   </ScrollView>;
 }
 
-const s = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg }, content: { paddingHorizontal: space.xl, paddingBottom: space.xxxl, gap: space.md }, kicker: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0.4 }, title: { color: colors.text, fontFamily: fonts.bold, fontSize: 30 }, sub: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 13 }, tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border, marginTop: space.sm }, tab: { paddingHorizontal: space.md, paddingVertical: space.md, borderBottomWidth: 2, borderColor: "transparent" }, tabOn: { borderColor: colors.accent }, tabText: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 14 }, tabTextOn: { color: colors.text }, field: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border, gap: space.sm }, category: { color: colors.textFaint, fontFamily: fonts.medium, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase" }, empty: { color: colors.textDim, fontFamily: fonts.regular, paddingVertical: space.xl }, actions: { gap: space.sm, marginTop: space.md }, skip: { alignItems: "center", padding: space.md }, skipText: { color: colors.textDim, fontFamily: fonts.medium }, save: { padding: space.lg, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: "center" }, saveText: { color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 15 }, all: { color: colors.accent, fontFamily: fonts.medium, textAlign: "center", paddingVertical: space.lg } });
+const s = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg }, content: { paddingHorizontal: space.xl, paddingBottom: space.xxxl, gap: space.md }, kicker: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0.4 }, title: { color: colors.text, fontFamily: fonts.bold, fontSize: 30 }, sub: { color: colors.textDim, fontFamily: fonts.regular, fontSize: 13 }, tabs: { flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border, marginTop: space.sm }, tab: { paddingHorizontal: space.md, paddingVertical: space.md, borderBottomWidth: 2, borderColor: "transparent" }, tabOn: { borderColor: colors.accent }, tabText: { color: colors.textDim, fontFamily: fonts.medium, fontSize: 14 }, tabTextOn: { color: colors.text }, field: { paddingVertical: space.md, borderBottomWidth: 1, borderColor: colors.border, gap: space.sm }, category: { color: colors.textFaint, fontFamily: fonts.medium, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase" }, empty: { color: colors.textDim, fontFamily: fonts.regular, paddingVertical: space.xl }, actions: { gap: space.sm, marginTop: space.md }, skip: { alignItems: "center", padding: space.md }, skipText: { color: colors.textDim, fontFamily: fonts.medium }, save: { padding: space.lg, borderRadius: radius.md, backgroundColor: colors.accent, alignItems: "center" }, saveText: { color: colors.onAccent, fontFamily: fonts.semibold, fontSize: 15 }, all: { color: colors.accent, fontFamily: fonts.medium, textAlign: "center", paddingVertical: space.lg }, savedBox: { borderRadius: radius.md, backgroundColor: colors.successSoft, paddingVertical: space.md, paddingHorizontal: space.lg, gap: 2 }, savedText: { color: colors.success, fontFamily: fonts.bold, fontSize: 14 }, savedSub: { color: colors.success, fontFamily: fonts.regular, fontSize: 12 }, errorBox: { borderRadius: radius.md, backgroundColor: colors.dangerSoft, padding: space.md }, errorText: { color: colors.danger, fontFamily: fonts.medium, fontSize: 13 } });

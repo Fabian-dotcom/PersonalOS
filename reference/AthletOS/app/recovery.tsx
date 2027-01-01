@@ -1,5 +1,6 @@
 ﻿import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, TextInput, TouchableOpacity } from "react-native";
+import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, radius, typography } from "../src/theme";
 import { Button, Card } from "../src/components/ui";
@@ -56,6 +57,7 @@ export default function RecoveryScreen() {
   const [fatigue, setFatigue] = useState(existing?.fatigue ?? 2);
   const [soreness, setSoreness] = useState(existing?.soreness ?? 1);
   const [wellbeing, setWellbeing] = useState(existing?.wellbeing ?? 3);
+  const [saved, setSaved] = useState(false);
 
   const draft = useMemo(
     () => ({
@@ -90,6 +92,8 @@ export default function RecoveryScreen() {
 
   function save() {
     upsertRecovery(draft);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setSaved(true);
   }
 
   const scoreColor =
@@ -168,7 +172,7 @@ export default function RecoveryScreen() {
           value={wellbeing}
           onChange={setWellbeing}
         />
-        <Button label="Check-in speichern" onPress={save} />
+        <Button label={saved ? "✓ Gespeichert" : "Check-in speichern"} onPress={save} />
       </Card>
 
       {/* Verlauf */}

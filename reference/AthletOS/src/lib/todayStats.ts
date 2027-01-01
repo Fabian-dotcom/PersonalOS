@@ -1,57 +1,24 @@
-/** Tageswerte aus den Messwerten (entries) – gemeinsame Basis für Tracken & Heute. */
+  /**
+ * Anzeige-Helfer für Tageswerte (Tracken / Heute / Widget).
+ * Die eigentlichen Werte kommen aus `todayValues.ts` – eine einzige Quelle.
+ */
 import { addDays, iso } from "./date";
+import { daySummary, formatSleep, formatVolume, type DaySummary } from "./todayValues";
 
-export type DayValues = {
-  date: string;
-  sleep: number | null;      // Stunden
-  bedtime: string | null;    // "HH:MM"
-  wake: string | null;
-  mood: number | null;
-  energy: number | null;
-  water: number | null;      // ml
-  learning: number | null;   // min
-};
+export type DayValues = DaySummary;
 
-function lastValue(entries: any[], date: string, metric: string): any {
-  const hits = entries.filter((e) => e.date === date && e.metric === metric);
-  return hits.length ? hits[hits.length - 1].value : undefined;
-}
-
-function num(v: any): number | null {
-  if (v === undefined || v === null || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
+export type DayRowKey = keyof Pick<DaySummary, "sleep" | "bedtime" | "wake" | "mood" | "energy" | "water" | "learning">;
 
 export function dayValues(entries: any[], date: string): DayValues {
-  const sleep = num(lastValue(entries, date, "sleep_duration"));
-  const mood = num(lastValue(entries, date, "mood"));
-  const energy = num(lastValue(entries, date, "energy_level"));
-  const waterEntry = [...entries].reverse().find((entry) => entry.date === date && entry.metric === "water_ml");
-  const rawWater = num(waterEntry?.value);
-  const water = rawWater === null ? null : waterEntry?.unit === "l" ? rawWater * 1000 : rawWater;
-  const learning = num(lastValue(entries, date, "study_minutes"));
-  const bedtime = lastValue(entries, date, "bedtime");
-  const wake = lastValue(entries, date, "wake_time");
-  return {
-    date,
-    sleep,
-    bedtime: typeof bedtime === "string" ? bedtime : null,
-    wake: typeof wake === "string" ? wake : null,
-    mood,
-    energy,
-    water,
-    learning,
-  };
+  return daySummary(entries, date);
 }
 
 export function formatHours(h: number): string {
-  const total = Math.round(h * 60);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  return formatSleep(h);
 }
 
 export function formatWater(ml: number): string {
-  return `${(ml / 1000).toFixed(1).replace(".", ",")} l`;
+  return formatVolume(ml);
 }
 
 function minutesOf(hhmm: string): number | null {
@@ -109,6 +76,8 @@ export function displayValue(key: keyof DayValues, v: DayValues): string {
       return v.water === null ? "—" : formatWater(v.water);
     case "learning":
       return v.learning === null ? "—" : `${Math.round(v.learning)}`;
+    case "training":
+      return v.training === null ? "—" : `${Math.round(v.training)}`;
     case "mood":
     case "energy":
       return v[key] === null ? "—" : `${v[key]}`;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+﻿import React, { useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -114,7 +114,7 @@ export default function MetricsScreen() {
       {metrics.map((m) => (
         <View key={m.id} style={s.row}>
           <View style={{ flex: 1 }}>
-            <Text style={s.unit}>{m.category} ? {m.unit}</Text>
+            <Text style={s.unit}>{m.name} · {m.unit}</Text>
           </View>
           <MetricInput metric={m} value={values[m.id]} onChange={(v) => setValues((old) => ({ ...old, [m.id]: v }))} />
         </View>

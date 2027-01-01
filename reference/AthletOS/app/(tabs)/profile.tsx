@@ -13,10 +13,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Updates from "expo-updates";
 import { colors, fonts, radius, space } from "../../src/theme";
-import { addMeal, addTask, deleteMeal, toggleTask, updateSettings, upsertSleep, useDB } from "@personalos/core";
+import { addMeal, addTask, deleteMeal, toggleTask, updateSettings, useDB } from "@personalos/core";
 import { iso, fmtDate } from "../../src/lib/date";
 import { CategoryKey } from "../../src/lib/types";
 import { APP_VERSION } from "../../src/lib/version";
+import { useEntries } from "../../modules/core/api";
+import { daySummary, formatSleep, formatVolume } from "../../src/lib/todayValues";
+import * as Haptics from "expo-haptics";
 
 const SLOTS: {
   key: "breakfast" | "lunch" | "dinner" | "snack";
@@ -30,16 +33,18 @@ const SLOTS: {
 
 export default function ProfileScreen() {
   const db = useDB();
+  const entries = useEntries();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const set = db.settings;
   const today = iso(new Date());
-  const [sleepOpen, setSleepOpen] = useState(false);
   const [mealOpen, setMealOpen] = useState(false);
   const [updateMsg, setUpdateMsg] = useState<string | null>(null);
 
   const todayMeals = db.meals.filter((m) => m.date === today);
-  const lastSleep = [...db.sleep].sort((a, b) => b.date.localeCompare(a.date))[0];
+  // Schlaf kommt ausschließlich aus den gespeicherten Messwerten (entries),
+  // nicht mehr aus einem zweiten, getrennten Store (db.sleep).
+  const todaySummary = daySummary(entries, today);
 
   async function checkUpdate() {
     if (!Updates.isEnabled) {
@@ -80,36 +85,43 @@ export default function ProfileScreen() {
         </View>
       ) : null}
 
-      {/* Verknüpfungen */}
-      <View style={s.linkList}>
-        <LinkRow label="Strava-Archiv importieren" sub="Historische Aktivitäten aus einer CSV-Datei" onPress={() => router.push("/import")} />
-        <LinkRow label="Wochenreview" sub="Woche kurz auswerten und planen" onPress={() => router.push("/review?frequency=weekly")} />
-        <LinkRow label="Monatsreview" sub="Entwicklungen und Ziele reflektieren" onPress={() => router.push("/review?frequency=monthly")} />
-        <LinkRow label="Quartalsreview" sub="Größere Veränderungen und Prioritäten prüfen" onPress={() => router.push("/review?frequency=quarterly")} />
-        <LinkRow label="Kalender" sub="Termine & Gerätekalender-Abgleich" onPress={() => router.push("/(tabs)/calendar")} />
-        <LinkRow label="Alle Messwerte" sub="300+ manuelle Werte durchsuchen" onPress={() => router.push("/metrics")} />
-        <LinkRow label="Heute gespeichert" sub="Vergleich mit gestern & 7 Tage" onPress={() => router.push("/today")} />
-        <LinkRow label="Krafttraining-Pläne" sub="Pläne mit Übungen und Gewichten" onPress={() => router.push("/strength")} />
-        <LinkRow label="Ernährung" sub="Rezepte & Einkaufsliste" onPress={() => router.push("/nutrition")} />
-        <LinkRow label="Stundenplan" sub="Fächer mit Pausen-Regel" onPress={() => router.push("/timetable")} />
-        <LinkRow label="Recovery Center" sub="Müdigkeit, Muskelkater, Erholungsscore" onPress={() => router.push("/recovery")} />
-        <LinkRow label="AI Coach" sub="Export/Import, Garmin-Daten, Planversionen" onPress={() => router.push("/ai-coach")} />
-      </View>
+      {/* Navigation – nach Bereichen gruppiert statt einer langen Liste */}
+      <NavGroup title="Rückblicke">
+        <NavRow label="Woche" sub="Was lief gut, was kommt als Nächstes?" onPress={() => router.push("/review?frequency=weekly")} />
+        <NavRow label="Monat" sub="Entwicklungen und Ziele reflektieren" onPress={() => router.push("/review?frequency=monthly")} />
+        <NavRow label="Quartal" sub="Größere Veränderungen prüfen" onPress={() => router.push("/review?frequency=quarterly")} />
+      </NavGroup>
+
+      <NavGroup title="Daten & Import">
+        <NavRow label="Alle Messwerte" sub="Registry durchsuchen und nachtragen" onPress={() => router.push("/metrics")} />
+        <NavRow label="Heute gespeichert" sub="Vergleich mit gestern und 7 Tage" onPress={() => router.push("/today")} />
+        <NavRow label="Strava-Archiv (CSV)" sub="Historische Aktivitäten aus dem Datei-Export" onPress={() => router.push("/import")} />
+        <NavRow label="Garmin importieren" sub="Tageswerte als JSON einlesen" onPress={() => router.push("/ai-coach")} />
+      </NavGroup>
+
+      <NavGroup title="Weitere Bereiche">
+        <NavRow label="Kalender" sub="Termine und Gerätekalender-Abgleich" onPress={() => router.push("/(tabs)/calendar")} />
+        <NavRow label="Krafttraining-Pläne" sub="Übungen, Sätze, Gewichte" onPress={() => router.push("/strength")} />
+        <NavRow label="Ernährung" sub="Rezepte und Einkaufsliste" onPress={() => router.push("/nutrition")} />
+        <NavRow label="Stundenplan" sub="Fächer mit Pausen-Regeln" onPress={() => router.push("/timetable")} />
+      </NavGroup>
 
       {/* Schlaf */}
       <View>
         <View style={s.sectionHead}>
-          <Text style={s.h2}>Schlaf</Text>
-          <Pressable onPress={() => setSleepOpen(true)} hitSlop={8}>
-            <Text style={s.link}>Eintragen</Text>
+          <Text style={s.h2}>Schlaf heute</Text>
+          <Pressable onPress={() => router.push("/(tabs)/checkin")} hitSlop={8}>
+            <Text style={s.link}>Im Check-in bearbeiten</Text>
           </Pressable>
         </View>
         <View style={s.statGrid}>
-          <StatCell value={set.bedTime} label="Schlafenszeit" />
-          <StatCell value={set.wakeTime} label="Aufstehen" />
-          <StatCell value={lastSleep?.quality ? `${lastSleep.quality}/5` : "—"} label="Qualität" />
+          <StatCell value={todaySummary.bedtime ?? "—"} label="Ins Bett" />
+          <StatCell value={todaySummary.wake ?? "—"} label="Aufgestanden" />
+          <StatCell value={todaySummary.sleep !== null ? formatSleep(todaySummary.sleep) : "—"} label="Schlafdauer" />
         </View>
-        <Text style={s.hint}>Ziel: {set.sleepGoalHours} Stunden.</Text>
+        <Text style={s.hint}>
+          Schlaf wird nur im Check-in erfasst – hier siehst du nur, was dort gespeichert wurde.
+        </Text>
       </View>
 
       {/* Aufgaben */}
@@ -203,13 +215,21 @@ export default function ProfileScreen() {
         <Text style={s.version}>{APP_VERSION.label}</Text>
       </View>
 
-      <SleepForm visible={sleepOpen} onClose={() => setSleepOpen(false)} />
       <MealForm visible={mealOpen} onClose={() => setMealOpen(false)} />
     </ScrollView>
   );
 }
 
-function LinkRow({ label, sub, onPress }: { label: string; sub: string; onPress: () => void }) {
+function NavGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 0 }}>
+      <Text style={s.groupTitle}>{title}</Text>
+      <View style={s.linkList}>{children}</View>
+    </View>
+  );
+}
+
+function NavRow({ label, sub, onPress }: { label: string; sub: string; onPress: () => void }) {
   return (
     <Pressable style={s.linkRow} onPress={onPress}>
       <View style={{ flex: 1 }}>
@@ -303,66 +323,12 @@ function NewTaskRow() {
             done: false,
           });
           setTitle("");
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         }}
       >
         <Text style={s.addBtnText}>+</Text>
       </Pressable>
     </View>
-  );
-}
-
-function SleepForm({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const [bed, setBed] = useState("23:00");
-  const [wake, setWake] = useState("07:00");
-  const [quality, setQuality] = useState(3);
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.modalBackdrop} onPress={onClose}>
-        <Pressable style={s.modalSheet} onPress={() => {}}>
-          <Text style={s.modalTitle}>Schlaf heute eintragen</Text>
-          <View style={s.row2}>
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={bed}
-              onChangeText={setBed}
-              placeholder="Schlafenszeit"
-       placeholderTextColor={colors.textFaint}
-            />
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={wake}
-              onChangeText={setWake}
-              placeholder="Aufstehzeit"
-              placeholderTextColor={colors.textFaint}
-            />
-          </View>
-          <Text style={s.dim}>Qualität: {quality}/5</Text>
-          <View style={s.scaleRow}>
-            {[1, 2, 3, 4, 5].map((q) => (
-              <Pressable
-                key={q}
-         onPress={() => setQuality(q)}
-                style={[s.scaleBtn, q === quality && s.scaleBtnOn]}
-              >
-         <Text style={[s.scaleText, q === quality && s.scaleTextOn]}>{q}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Pressable
-            style={s.primaryBtn}
-            onPress={() => {
-              upsertSleep({ date: iso(new Date()), bedTime: bed, wakeTime: wake, quality });
-              onClose();
-            }}
-          >
-            <Text style={s.primaryBtnText}>Speichern</Text>
-          </Pressable>
-          <Pressable style={s.ghostBtn} onPress={onClose}>
-            <Text style={s.ghostBtnText}>Abbrechen</Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
   );
 }
 
@@ -401,6 +367,7 @@ function MealForm({ visible, onClose }: { visible: boolean; onClose: () => void 
               if (!title.trim()) return;
               addMeal({ date: iso(new Date()), slot, title: title.trim() });
               setTitle("");
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
               onClose();
             }}
           >
@@ -421,6 +388,7 @@ const s = StyleSheet.create({
   kicker: { fontSize: 13, fontFamily: fonts.medium, color: colors.textDim },
   h1: { fontSize: 28, fontFamily: fonts.bold, color: colors.text, marginTop: 4 },
   h2: { fontSize: 16, fontFamily: fonts.semibold, color: colors.text, marginBottom: space.sm },
+  groupTitle: { fontSize: 12, fontFamily: fonts.semibold, color: colors.textDim, letterSpacing: 0.6, textTransform: "uppercase", marginBottom: space.xs },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.sm },
   goalCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg },
   goalLabel: { fontSize: 13, fontFamily: fonts.regular, color: colors.textDim },

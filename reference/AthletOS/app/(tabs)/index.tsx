@@ -17,23 +17,9 @@ import { useEntries, pushEntry } from "../../modules/core/api";
 import { iso, WDL, MONTHS, addDays, startOfWeek } from "../../src/lib/date";
 import { MetricInput } from "../../src/components/MetricInput";
 import { hasMetricValue, parseMetricValue } from "../../src/lib/metricValues";
+import { daySummary, formatSleep, formatVolume } from "../../src/lib/todayValues";
 
 type Quick = "training" | "water" | "learning" | "money" | null;
-
-function dayTotals(entries: any[], date: string) {
-  const pick = (metric: string) =>
-    entries
-      .filter((e) => e.date === date && e.metric === metric)
-      .reduce((sum, e) => sum + (Number(e.value) || 0), 0);
-  const water = entries.filter((entry) => entry.date === date && entry.metric === "water_ml")
-    .reduce((sum, entry) => sum + (Number(entry.value) || 0) * (entry.unit === "l" ? 1000 : 1), 0);
-  return {
-    sleep: pick("sleep_duration"),
-    mood: pick("mood"),
-    water,
-    learning: pick("study_minutes"),
-  };
-}
 
 export default function TrackScreen() {
   const db = useDB();
@@ -44,15 +30,15 @@ export default function TrackScreen() {
 
   const today = iso(new Date());
   const yesterday = iso(addDays(new Date(), -1));
-  const t = dayTotals(entries, today);
-  const y = dayTotals(entries, yesterday);
+  const t = daySummary(entries, today);
+  const y = daySummary(entries, yesterday);
 
   const weekStart = useMemo(() => startOfWeek(new Date()), []);
   const weekTrainings = db.trainings.filter((x) => x.date >= iso(weekStart)).length;
   const openTasks = db.tasks.filter((x) => !x.done).length;
 
-  const sleepLabel = t.sleep > 0 ? formatHours(t.sleep) : "—";
-  const sleepDiff = t.sleep > 0 && y.sleep > 0 ? t.sleep - y.sleep : null;
+  const sleepLabel = t.sleep !== null ? formatSleep(t.sleep) : "—";
+  const sleepDiff = t.sleep !== null && y.sleep !== null ? t.sleep - y.sleep : null;
 
   return (
     <View style={s.root}>
@@ -106,13 +92,13 @@ export default function TrackScreen() {
 
           <Pressable style={s.tile} onPress={() => router.push("/today")}>
             <Text style={s.tileLabel}>Stimmung</Text>
-            <BigNumber>{t.mood > 0 ? `${t.mood}/5` : "—"}</BigNumber>
-            <Text style={s.tileSub}>{y.mood > 0 ? `gestern ${y.mood}` : "noch nichts"}</Text>
+            <BigNumber>{t.mood !== null ? `${t.mood}/10` : "—"}</BigNumber>
+            <Text style={s.tileSub}>{y.mood !== null ? `gestern ${y.mood}` : "noch nichts"}</Text>
           </Pressable>
 
           <Pressable style={s.tile} onPress={() => router.push("/today")}>
             <Text style={s.tileLabel}>Wasser</Text>
-            <BigNumber>{t.water > 0 ? formatWater(t.water) : "—"}</BigNumber>
+            <BigNumber>{t.water !== null ? formatVolume(t.water) : "—"}</BigNumber>
             <Text style={s.tileSub}>Ziel 2,5 l</Text>
           </Pressable>
 
@@ -184,12 +170,11 @@ function QuickSheet({ quick, entries, onClose }: { quick: Quick; entries: any[];
 }
 
 function formatHours(h: number) {
-  const total = Math.round(h * 60);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  return formatSleep(h);
 }
 
 function formatWater(ml: number) {
-  return `${(ml / 1000).toFixed(1).replace(".", ",")} l`;
+  return formatVolume(ml);
 }
 
 function diffText(diff: number | null) {

@@ -9,15 +9,17 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
 import { colors, fonts, radius, space } from "../../src/theme";
-import { useDB } from "@personalos/core";
+import { useDB, useRegistry } from "@personalos/core";
 import { useEntries } from "../../modules/core/api";
 import { addDays, iso, fmtDuration, startOfWeek } from "../../src/lib/date";
+import { daySummary, formatSleep } from "../../src/lib/todayValues";
 
 type Range = 3 | 6 | 12;
 
 export default function ProgressScreen() {
   const db = useDB();
   const entries = useEntries();
+  const { registry } = useRegistry();
   const insets = useSafeAreaInsets();
   const [rangeMonths, setRangeMonths] = useState<Range>(6);
 
@@ -58,13 +60,29 @@ export default function ProgressScreen() {
     const vals: number[] = [];
     for (let i = 0; i < 7; i++) {
       const date = iso(addDays(new Date(), -i));
-      const hit = entries.filter((e) => e.date === date && e.metric === "sleep_duration").pop();
-      const n = Number(hit?.value);
-      if (Number.isFinite(n) && n > 0) vals.push(n);
+      const s = daySummary(entries, date).sleep;
+      if (s !== null && s > 0) vals.push(s);
     }
     if (!vals.length) return null;
     return vals.reduce((a, b) => a + b, 0) / vals.length;
   }, [entries]);
+
+  // Alle gespeicherten Registry-Messwerte im Zeitraum (nicht nur Training/Schlaf)
+  const metricSummary = useMemo(() => {
+    const inRange = entries.filter((e) => typeof e.date === "string" && e.date >= since);
+    const byMetric = new Map<string, { metric: string; count: number; last: any }>();
+    for (const e of inRange) {
+      if (!e?.metric) continue;
+      const cur = byMetric.get(e.metric);
+      if (cur) {
+        cur.count++;
+        if (String(e.date) >= String(cur.last?.date ?? "")) cur.last = e;
+      } else {
+        byMetric.set(e.metric, { metric: e.metric, count: 1, last: e });
+      }
+    }
+    return [...byMetric.values()].sort((a, b) => b.count - a.count);
+  }, [entries, since]);
 
   const bestRow = useMemo(() => {
     const lifts = db.trainings.filter((t) => t.kind === "strength" && t.sets?.length);
@@ -126,7 +144,7 @@ export default function ProgressScreen() {
         <StatCell label="5 km" value={pb5k ? fmtDuration(pb5k) : "—"} sub="Bestzeit" />
         <StatCell
           label="Schlaf"
-          value={sleepAvg !== null ? formatAvg(sleepAvg) : "—"}
+          value={sleepAvg !== null ? formatSleep(sleepAvg) : "—"}
           sub="Schnitt 7 Tage"
         />
         <StatCell
@@ -134,6 +152,32 @@ export default function ProgressScreen() {
           value={`${db.trainings.filter((t) => t.date >= since).length}`}
           sub={`in ${rangeMonths} Monaten`}
         />
+      </View>
+
+      {/* Alle gespeicherten Messwerte im Zeitraum (Registry) */}
+      <View>
+        <Text style={s.h2}>Gespeicherte Messwerte</Text>
+        {metricSummary.length === 0 ? (
+          <Text style={s.chartEmpty}>
+            Noch keine Messwerte im Zeitraum – erfasst werden sie im Check-in und unter „Mehr → Alle Messwerte“.
+          </Text>
+        ) : (
+          metricSummary.slice(0, 12).map((row) => (
+            <View key={row.metric} style={s.metricRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.metricName}>
+                  {registry?.metrics.find((m) => m.id === row.metric)?.name ?? row.metric}
+                </Text>
+                <Text style={s.metricSub}>
+                  {row.count} {row.count === 1 ? "Eintrag" : "Einträge"} · zuletzt {String(row.last?.date ?? "")}
+                </Text>
+              </View>
+              <Text style={s.metricValue}>
+                {String(row.last?.value ?? "")} {row.last?.unit && row.last.unit !== "text" ? row.last.unit : ""}
+              </Text>
+            </View>
+          ))
+        )}
       </View>
     </ScrollView>
   );
@@ -254,4 +298,8 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
   statValue: { fontFamily: fonts.num, fontSize: 32, lineHeight: 36, color: colors.text },
   statSub: { fontSize: 12, fontFamily: fonts.regular, color: colors.textDim },
+  metricRow: { flexDirection: "row", alignItems: "center", paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
+  metricName: { fontSize: 14, fontFamily: fonts.medium, color: colors.text },
+  metricSub: { fontSize: 11, fontFamily: fonts.regular, color: colors.textDim },
+  metricValue: { fontSize: 14, fontFamily: fonts.semibold, color: colors.text },
 });

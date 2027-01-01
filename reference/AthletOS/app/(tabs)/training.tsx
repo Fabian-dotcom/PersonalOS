@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, fonts, radius, space } from "../../src/theme";
 import { Button } from "../../src/components/ui";
@@ -186,11 +187,13 @@ function TrainingForm({
   function save() {
     const metrics: Record<string, number> = {};
     if (km5) metrics["5km"] = Number(km5);
+    const parsedDuration = Number(duration.replace(",", ".")) || 60;
+    const parsedDistance = distance ? Number(distance.replace(",", ".")) : undefined;
     addTraining({
       kind,
       date: iso(new Date()),
-      duration: Number(duration) || 60,
-      distance: distance ? Number(distance) : undefined,
+      duration: parsedDuration,
+      distance: parsedDistance,
       rpe: rpe ? Number(rpe) : undefined,
       notes: notes.trim() || undefined,
       metrics: Object.keys(metrics).length ? metrics : undefined,
@@ -198,6 +201,7 @@ function TrainingForm({
     setDistance("");
     setKm5("");
     setNotes("");
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     onClose();
   }
 
@@ -228,40 +232,52 @@ function TrainingForm({
             })}
           </View>
           <View style={s.row2}>
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={duration}
-              onChangeText={setDuration}
-              placeholder="Dauer (Min)"
-              placeholderTextColor={colors.textFaint}
-              keyboardType="number-pad"
-            />
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={distance}
-              onChangeText={setDistance}
-              placeholder="Distanz (km)"
-              placeholderTextColor={colors.textFaint}
-              keyboardType="decimal-pad"
-            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.fieldLabel}>Dauer (Min)</Text>
+              <TextInput
+                style={s.input}
+                value={duration}
+                onChangeText={setDuration}
+                placeholder="60"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.fieldLabel}>Distanz (km)</Text>
+              <TextInput
+                style={s.input}
+                value={distance}
+                onChangeText={setDistance}
+                placeholder="z. B. 5,2"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="decimal-pad"
+              />
+            </View>
           </View>
           <View style={s.row2}>
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={rpe}
-              onChangeText={setRpe}
-              placeholder="Belastung 1–10"
-              placeholderTextColor={colors.textFaint}
-              keyboardType="number-pad"
-            />
-            <TextInput
-              style={[s.input, { flex: 1 }]}
-              value={km5}
-              onChangeText={setKm5}
-              placeholder="5 km Zeit (sek)"
-              placeholderTextColor={colors.textFaint}
-              keyboardType="number-pad"
-            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.fieldLabel}>Belastung (RPE 1–10)</Text>
+              <TextInput
+                style={s.input}
+                value={rpe}
+                onChangeText={setRpe}
+                placeholder="6"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="number-pad"
+              />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={s.fieldLabel}>5-km-Zeit (Sekunden, optional)</Text>
+              <TextInput
+                style={s.input}
+                value={km5}
+                onChangeText={setKm5}
+                placeholder="optional"
+                placeholderTextColor={colors.textFaint}
+                keyboardType="number-pad"
+              />
+            </View>
           </View>
           <TextInput
             style={s.input}
@@ -389,6 +405,7 @@ const s = StyleSheet.create({
     gap: space.md,
   },
   sheetTitle: { fontSize: 22, fontFamily: fonts.bold, color: colors.text },
+  fieldLabel: { fontSize: 12, fontFamily: fonts.medium, color: colors.textDim },
   input: {
     borderWidth: 1,
     borderColor: colors.borderStrong,
