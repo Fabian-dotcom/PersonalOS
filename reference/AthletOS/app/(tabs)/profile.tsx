@@ -97,6 +97,7 @@ export default function ProfileScreen() {
         <NavRow label="Heute gespeichert" sub="Vergleich mit gestern und 7 Tage" onPress={() => router.push("/today")} />
         <NavRow label="Strava-Archiv (CSV)" sub="Historische Aktivitäten aus dem Datei-Export" onPress={() => router.push("/import")} />
         <NavRow label="Garmin importieren" sub="Tageswerte als JSON einlesen" onPress={() => router.push("/ai-coach")} />
+        <NavRow label="Export & KI-Kontext" sub="Daten exportieren, Planversionen" onPress={() => router.push("/ai-coach")} />
       </NavGroup>
 
       <NavGroup title="Weitere Bereiche">
@@ -104,6 +105,7 @@ export default function ProfileScreen() {
         <NavRow label="Krafttraining-Pläne" sub="Übungen, Sätze, Gewichte" onPress={() => router.push("/strength")} />
         <NavRow label="Ernährung" sub="Rezepte und Einkaufsliste" onPress={() => router.push("/nutrition")} />
         <NavRow label="Stundenplan" sub="Fächer mit Pausen-Regeln" onPress={() => router.push("/timetable")} />
+        <NavRow label="Erholung (Recovery)" sub="Müdigkeit, Muskelkater, Erholungsscore" onPress={() => router.push("/recovery")} />
       </NavGroup>
 
       {/* Schlaf */}
