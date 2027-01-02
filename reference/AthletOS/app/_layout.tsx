@@ -168,6 +168,8 @@ export default function RootLayout() {
         <Stack.Screen name="strength" />
         <Stack.Screen name="nutrition" />
         <Stack.Screen name="timetable" />
+        <Stack.Screen name="daily-photo" />
+        <Stack.Screen name="timeline" />
       </Stack>
     </>
   );

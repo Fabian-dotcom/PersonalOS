@@ -68,7 +68,24 @@
         }
       ],
       "expo-font",
-      "react-native-health-connect"
+      "react-native-health-connect",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PersonalOS nutzt die Kamera für dein tägliches Foto.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "PersonalOS speichert dein Tagesfoto in der Galerie (Album PersonalOS).",
+          "savePhotosPermission": "PersonalOS speichert dein Tagesfoto in der Galerie (Album PersonalOS).",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "expo-face-detection"
     ],
     "updates": {
       "enabled": true,

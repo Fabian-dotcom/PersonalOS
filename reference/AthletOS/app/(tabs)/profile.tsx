@@ -129,6 +129,7 @@ export default function ProfileScreen() {
         <NavRow label="Woche" sub="Was lief gut, was kommt als Nächstes?" onPress={() => router.push("/review?frequency=weekly")} />
         <NavRow label="Monat" sub="Entwicklungen und Ziele reflektieren" onPress={() => router.push("/review?frequency=monthly")} />
         <NavRow label="Quartal" sub="Größere Veränderungen prüfen" onPress={() => router.push("/review?frequency=quarterly")} />
+        <NavRow label="Gesicht über Zeit" sub="Tagesfotos als Zeitraffer ansehen" onPress={() => router.push("/timeline")} />
       </NavGroup>
 
       <NavGroup title="Daten & Import">

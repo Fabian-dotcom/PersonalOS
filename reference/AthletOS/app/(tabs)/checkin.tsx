@@ -12,6 +12,8 @@ import { SleepInput } from "../../src/components/SleepInput";
 import { hasMetricValue, parseMetricValue, parseStoredValue } from "../../src/lib/metricValues";
 import { iso, addDays } from "../../src/lib/date";
 import { nightDuration } from "../../src/lib/sleep";
+import { getDailyPhoto } from "../../src/lib/dailyPhoto";
+import { DailyPhotoTask } from "../../src/components/DailyPhotoTask";
 
 const parts = ["Morgen", "Mittag", "Abend"] as const;
 type Part = (typeof parts)[number];
@@ -144,6 +146,16 @@ export default function CheckinScreen() {
             if (patch.wake !== undefined) setSleepWake(patch.wake);
             setSavedAt(null);
           }}
+        />
+      </View>
+    ) : null}
+    {part === "Morgen" ? (
+      <View style={s.sleepBlock}>
+        <Text style={s.category}>TAGESFOTO</Text>
+        <DailyPhotoTask
+          done={!!getDailyPhoto(today)}
+          onOpenPhoto={() => router.push("/daily-photo")}
+          onOpenTimeline={() => router.push("/timeline")}
         />
       </View>
     ) : null}
